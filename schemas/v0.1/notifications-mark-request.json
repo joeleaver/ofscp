@@ -1,0 +1,11 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/ofscp/schemas/v0.1/notifications-mark-request.json",
+  "title": "OFSCP POST /api/me/notifications/{seen,read} request (v0.1)",
+  "description": "Optional body marking notification entries seen or read (§10.1). The body may be absent (zero-length, §2.5; not validated). An absent body, or omitted or empty `ids`, means all of the caller's entries.",
+  "type": "object",
+  "additionalProperties": true,
+  "properties": {
+    "ids": { "type": "array", "items": { "type": "string" }, "description": "Entries to mark; ids that are not the caller's are ignored. Never null." }
+  }
+}
