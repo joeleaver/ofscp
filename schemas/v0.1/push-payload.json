@@ -17,7 +17,7 @@
     },
     "body": {
       "type": "string",
-      "description": "Preview of the message text, at most 120 characters (§10.3)."
+      "description": "Preview of the message text, at most 120 Unicode code points (§10.3)."
     },
     "tag": {
       "type": "string"
