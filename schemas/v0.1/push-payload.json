@@ -13,10 +13,12 @@
   ],
   "properties": {
     "title": {
-      "type": "string"
+      "type": "string",
+      "description": "A remote author MUST be shown as the full actor (alice@b.com), never as a bare handle (§10.3)."
     },
     "body": {
       "type": "string",
+      "maxLength": 120,
       "description": "Preview of the message text, at most 120 Unicode code points (§10.3)."
     },
     "tag": {
