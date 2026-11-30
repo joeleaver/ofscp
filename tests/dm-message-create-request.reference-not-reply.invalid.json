@@ -1,0 +1,6 @@
+{
+  "clientMessageId": "cmsg_dm_002",
+  "to": "bob@b.com",
+  "content": { "text": "see this", "mime": "text/plain" },
+  "reference": { "type": "message", "id": "msg_77" }
+}

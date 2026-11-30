@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://example.invalid/ofscp/schemas/v0.1/dm-conversation-pointer-request.json",
   "title": "OFSCP PUT /api/me/dms/{dmId} request (v0.1)",
-  "description": "Records a conversation pointer on the caller's home provider (§7.4). `lastMessage` is a non-authoritative cached preview of the caller's own last sent message.",
+  "description": "Records a conversation pointer on the caller's home provider (§7.4). `lastMessage` is a non-authoritative cached preview of the caller's own last sent message. Its `reference.provider`, if present, is a canonical authority (§2.2) but need not be a participant's home provider, and the provider storing the pointer MUST NOT drop it merely because it names itself.",
   "type": "object",
   "additionalProperties": true,
   "required": [
