@@ -231,6 +231,7 @@ async function main() {
     // §4.3.2: `public_key` is the raw 32-byte key, not a DER SubjectPublicKeyInfo.
     ['tests/device-key-registration.spki.invalid.json', 'schemas/v0.1/device-key-registration.json'],
     // §7.1: a reaction `image` is an https URL.
+    ['tests/push-payload.long-body.invalid.json', 'schemas/v0.1/push-payload.json'],
     ['tests/reaction-put-request.http-image.invalid.json', 'schemas/v0.1/reaction-put-request.json'],
     // §5.7: a join body's `message` is a string, never null.
     ['tests/join-create-request.null-message.invalid.json', 'schemas/v0.1/join-create-request.json'],
