@@ -1667,7 +1667,7 @@ Rules:
   * Example: a provider that supports `message.create` **MUST** emit `message.created`.
 * Providers **MAY** emit additional `type` values; clients **MUST** ignore unknown types.
 * A command whose `type` is a standard command above that the provider does not support (or does not support yet) **MUST** be answered with an `error` (`bad_request`, `correlationId` = the command's `id`); silently ignoring it would leave the client waiting for a reply. A command of an unknown, non-standard `type` is ignored (§2.3).
-* A standard command other than `authenticate` whose `data` does not match its schema **MUST** be answered with an `error` (`bad_request`, `correlationId` = the command's `id`). A malformed `authenticate` is an authentication failure instead (*Authentication*).
+* A standard command other than `authenticate` whose `data` does not match its schema **MUST** be answered with an `error` (`bad_request`, `correlationId` = the command's `id`). A malformed `authenticate` is an authentication failure instead (*Authentication*). Where a command has an order of checks (below), that order decides when the mismatch is answered and which earlier answers come before it.
 * For request/response style interactions (e.g. `subscribe`, `message.create`), providers **SHOULD** echo the client’s request `id` in `correlationId`.
 
 #### Subscriptions
@@ -1851,7 +1851,7 @@ Order of checks. The provider handles a create in this order and stops at the fi
 
 1. **Authentication** (§4.5, or the authenticated WebSocket connection): `401`. The provider also reads `clientMessageId` and `type` here; a body that is not a JSON object, or whose `clientMessageId` or `type` does not match the schema, is rejected with `400`, since the steps below cannot be applied to it.
 2. **Visibility:** the `404` rule above.
-3. **Permission checks that depend only on the actor and the request:** `post:<type>` for the request's `type` (omitted means `message`), and, for a reply-restricted actor, the presence of a `reference`: `403`.
+3. **Permission checks that depend only on the actor and the request:** `post:<type>` for the request's `type` (omitted means `message`), and, for a reply-restricted actor, the presence of a `reference`: `403`. Presence asks only whether the field was sent: `reference: null` is present. Whether the value is a valid `reference` is step 5's question, so a new create with `null` is `400` and a retry gets the existing message (step 4).
 4. **Duplicate lookup:** if `(author, channelId, clientMessageId)` matches an existing message, the provider answers with it (below) and applies none of the remaining checks.
 5. **Everything else**, for a new message only: the `400` rules above, including the parent check, and then `replyOnlyTo`, which needs the parent: `400` or `403`.
 
@@ -1956,6 +1956,8 @@ Order of checks. The provider handles a reaction add or remove (either transport
 3. **Permission**, for an add only: the channel's `react` permission (§5.2.1): `403`. Removing your own reaction needs no permission beyond reading the channel.
 4. **The message:** a `messageId` that names no message in the channel, including a reaped tombstone, is `404`. An **add** to a soft-deleted message **MUST** also be answered `404` (`not_found` over WebSocket), as for a missing message: a tombstone takes no new reactions. A **remove** on a tombstone is not refused: it proceeds to the next step.
 5. **The change itself:** for an add, the `400` body rules above, then the add (idempotent, above). For a remove, the provider deletes the actor's reaction with that `key` if it holds one, and fans out `reaction.removed`.
+
+Over WebSocket, the provider **MAY** check the `data` of a `reaction.add` or `reaction.remove` against its schema (a mismatch is `bad_request`, *WebSocket message types*) after step 1 and before step 2. Whether it checks early, and what it answers, **MUST NOT** depend on whether the channel or message exists or the caller can see it. The order over REST is unchanged. This does not extend to `message.create`: there, before the duplicate lookup, the provider judges only the fields its order of checks names.
 
 **A repeated add.** When the actor already holds a reaction with that `key` on the message, the add changes nothing: the stored `Reaction` keeps its `id`, `createdAt`, `unicode` and `image`, and those of the repeat are not applied. Over REST the provider answers as for a first add, returning the existing `Reaction`. Over WebSocket it **MUST** send the requesting connection alone a `reaction.added` carrying the existing `Reaction` and the command's `id` in `correlationId`, and **MUST NOT** fan it out to anyone else. This matches the answer to a duplicate create (*Idempotency*, above).
 
