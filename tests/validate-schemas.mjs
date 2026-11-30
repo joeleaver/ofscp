@@ -233,7 +233,9 @@ async function main() {
     // §7.1: a reaction `image` is an https URL.
     ['tests/reaction-put-request.http-image.invalid.json', 'schemas/v0.1/reaction-put-request.json'],
     // §5.7: a join body's `message` is a string, never null.
-    ['tests/join-create-request.null-message.invalid.json', 'schemas/v0.1/join-create-request.json']
+    ['tests/join-create-request.null-message.invalid.json', 'schemas/v0.1/join-create-request.json'],
+    // A DM reference must be a reply (§7.4).
+    ['tests/dm-message-create-request.reference-not-reply.invalid.json', 'schemas/v0.1/dm-message-create-request.json']
   ];
 
   for (const [samplePath, schemaPath] of rejectCases) {

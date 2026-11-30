@@ -27,7 +27,7 @@
         },
         "provider": {
           "$ref": "./common.json#/$defs/ProviderAuthority",
-          "description": "Canonical authority (§2.2) of the provider holding the referenced message. Absent means the provider holding the message that carries this reference; a value equal to that provider's own authority MUST be treated exactly like absent. Only a DM reply can name another provider: in a channel it MUST name the channel's provider (§7.2), and in a DM another provider MUST be the home provider of one of the conversation's participants (§7.4); otherwise 400."
+          "description": "Canonical authority (§2.2) of the provider holding the referenced message. Absent means the provider holding the message that carries this reference; a value equal to that provider's own authority MUST be treated exactly like absent. Only a DM reply can name another provider: in a channel it MUST name the channel's provider (§7.2), and in a DM delivery another provider MUST be the home provider of one of the conversation's participants (§7.4); otherwise 400. The lastMessage of a conversation pointer (PUT /api/me/dms/{dmId}) is a cached copy and is not checked this way (§7.4)."
         }
       }
     },
