@@ -185,6 +185,8 @@ async function main() {
     ['tests/guest-claim-request.sample.json', 'schemas/v0.1/guest-claim-request.json'],
     ['tests/notification.sample.json', 'schemas/v0.1/notification.json'],
     ['tests/notifications-response.sample.json', 'schemas/v0.1/notifications-response.json'],
+    ['tests/notifications-mark-request.sample.json', 'schemas/v0.1/notifications-mark-request.json'],
+    ['tests/notifications-mark-request.empty.sample.json', 'schemas/v0.1/notifications-mark-request.json'],
     ['tests/notifications-mark-response.sample.json', 'schemas/v0.1/notifications-mark-response.json'],
     ['tests/notification-setting.sample.json', 'schemas/v0.1/notification-setting.json'],
     ['tests/notification-settings-response.sample.json', 'schemas/v0.1/notification-settings-response.json'],
@@ -235,6 +237,9 @@ async function main() {
     ['tests/reaction-put-request.http-image.invalid.json', 'schemas/v0.1/reaction-put-request.json'],
     // §5.7: a join body's `message` is a string, never null.
     ['tests/join-create-request.null-message.invalid.json', 'schemas/v0.1/join-create-request.json'],
+    // §10.1: `ids` is an array of strings, never null.
+    ['tests/notifications-mark-request.null-ids.invalid.json', 'schemas/v0.1/notifications-mark-request.json'],
+    ['tests/notifications-mark-request.non-string-id.invalid.json', 'schemas/v0.1/notifications-mark-request.json'],
     // A DM reference must be a reply (§7.4).
     ['tests/dm-message-create-request.reference-not-reply.invalid.json', 'schemas/v0.1/dm-message-create-request.json']
   ];
