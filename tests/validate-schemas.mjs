@@ -234,6 +234,9 @@ async function main() {
     ['tests/device-key-registration.spki.invalid.json', 'schemas/v0.1/device-key-registration.json'],
     // §7.1: a reaction `image` is an https URL.
     ['tests/push-payload.long-body.invalid.json', 'schemas/v0.1/push-payload.json'],
+    // §7.1: an add's `key` is never `.` or `..`.
+    ['tests/ws-reaction-add.dot-key.invalid.json', 'schemas/v0.1/ws/reaction-add.json'],
+    ['tests/ws-reaction-add.dot-dot-key.invalid.json', 'schemas/v0.1/ws/reaction-add.json'],
     ['tests/reaction-put-request.http-image.invalid.json', 'schemas/v0.1/reaction-put-request.json'],
     // §5.7: a join body's `message` is a string, never null.
     ['tests/join-create-request.null-message.invalid.json', 'schemas/v0.1/join-create-request.json'],
