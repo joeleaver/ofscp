@@ -17,7 +17,7 @@
             "groupId": { "type": "string", "minLength": 1 },
             "channelId": { "type": "string", "minLength": 1 },
             "messageId": { "type": "string", "minLength": 1 },
-            "key": { "type": "string", "minLength": 1 },
+            "key": { "type": "string", "minLength": 1, "not": { "enum": [".", ".."] } },
             "unicode": { "type": "string" },
             "image": { "$ref": "../defs/common.json#/$defs/HttpsUri" }
           }
