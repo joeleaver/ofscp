@@ -1180,11 +1180,12 @@ An entry in the list is a `GroupPointer` (`group-pointer.json`):
 Endpoints (signed local-account endpoints; remote actors receive `403`):
 
 * `GET /api/me/groups`: returns `{ "groups": [ GroupPointer ], "metadata": [] }` (`group-pointers-response.json`). It **MUST** list every group the provider hosts of which the caller is a member, and every pointer the caller has recorded.
-* `PUT /api/me/groups/{groupRef}`: records or updates a pointer. `{groupRef}` is a group object URI, percent-encoded as one path segment (§2.2, as for `{userRef}`). The optional body (§2.5) is `{ "role": "<role>" }` (`group-pointer-request.json`); the role is stored as a hint. The provider:
+* `PUT /api/me/groups/{groupRef}`: records or updates a pointer. `{groupRef}` is a group object URI, percent-encoded as one path segment (§2.2, as for `{userRef}`). The optional body (§2.5) is `{ "role": "<role>" }` (`group-pointer-request.json`); the role is stored as a hint. A PUT without `role` (an absent body, or a body that does not have it) says nothing about the role: on an existing pointer the provider **MUST** keep the stored hint, if any, and a new pointer is recorded without one. The provider:
   * **MUST** reject with **`400`**, and record nothing, a `{groupRef}` that is not a group object URI, a non-JSON body (§2.5), or a `role` that is not a string;
   * **MUST** convert the URI's authority to canonical form (§2.2) before storing or comparing it;
   * after the `400` checks, **MUST** apply its federation allow/deny policy (§8 *Authorization*) to the group's provider, rejecting with **`403`** if federation with it is not permitted, as for conversation pointers (§7.4);
   * **MUST NOT** store a pointer for a group it hosts itself, since its own membership records are authoritative. For such a group it answers `200` with the entry derived from the caller's membership, or **`404`** if the caller is not a member;
+  * **MAY** cap how many pointers a user may record. At the cap it **MUST** reject a PUT that would record a **new** pointer with **`409`** `conflict` (§7.3), recording nothing, and **MUST NOT** for that reason reject a PUT that updates an existing pointer or one for a group it hosts itself (above). This check comes last, after the `400` checks and the federation `403`. `GET` still lists every pointer recorded, including when a user has more than the cap (because it was lowered, for example);
   * **MUST NOT** contact the group's provider to check the pointer. (A pointer the client records wrongly misleads only the caller's own list.)
   * answers **`200 OK`** with the stored `GroupPointer`. The PUT is idempotent.
 * `DELETE /api/me/groups/{groupRef}`: removes the caller's pointer. **`204 No Content`**, also when there was none. A group the provider hosts cannot be removed this way: if the caller is a member it answers **`409`** (the caller leaves with `POST /api/groups/{groupId}/leave`), otherwise `204`.
@@ -1192,7 +1193,11 @@ Endpoints (signed local-account endpoints; remote actors receive `403`):
 Clients:
 
 * After joining a remote group (a `201` or `200` from §5.7 `join`, §5.6 `redeem` or §8.2), the client **SHOULD** `PUT` its pointer at its home provider. A join that is still pending (`202`) is recorded once it is approved, which the client learns by reading the group.
-* After leaving a remote group, or on learning it was removed from one (the group's provider answers `403` or `404` to `GET /api/groups/{groupId}`, or no longer lists the user among the group's members, §5.7), the client **SHOULD** `DELETE` the pointer. A `404` from one channel, or an `unsubscribed` with `access_revoked`, is **not** such a signal: it can mean only that the user lost access to that channel (§11.3, §7.1). It **MAY** update the `role` hint when it sees the role change (for example in `member.updated`).
+* After leaving a remote group, or on learning it was removed from one (the group's provider answers `403` or `404` to `GET /api/groups/{groupId}`, or no longer lists the user among the group's members, §5.7), the client **SHOULD** `DELETE` the pointer. Three answers are **not** such a signal:
+  * a `403` to `GET /api/groups/{groupId}` that is a federation-policy refusal (§8 *Authorization*): it refuses the user's whole provider and says nothing about the membership. It carries `forbidden` (§7.3), the same code a non-member's `403` normally carries. A client that cannot tell whether a `403` is a policy refusal **MUST** keep the pointer; the user can always remove it;
+  * a `403` or `404` from any other route: a `404` from one channel, for example, can mean only that the user lost access to that channel (§11.3);
+  * an `unsubscribed` with `access_revoked`, which can likewise mean only that (§7.1).
+* The client **MAY** update the `role` hint when it sees the role change (for example in `member.updated`).
 
 **`groups.updated` event.** Whenever the caller's group list changes — a pointer is recorded, changed or removed by any of their devices, or a membership the provider hosts is created, changes role, or ends (leave, removal, or the group is deleted) — the provider emits `groups.updated` to **all** of the user's connections, with no subscription needed (as for `dm.conversation`, §7.4):
 
