@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://example.invalid/ofscp/schemas/v0.1/group-pointer-request.json",
   "title": "OFSCP PUT /api/me/groups/{groupRef} request (v0.1)",
-  "description": "Optional body recording a membership pointer (§5.7, My groups). The body may be absent (zero-length, §2.5; not validated). role is stored as a non-authoritative hint.",
+  "description": "Optional body recording a membership pointer (§5.7, My groups). The body may be absent (zero-length, §2.5; not validated). role is stored as a non-authoritative hint; a request without it keeps the hint an existing pointer has.",
   "type": "object",
   "additionalProperties": true,
   "properties": {
