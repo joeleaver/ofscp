@@ -18,6 +18,13 @@
               "type": "array",
               "minItems": 0,
               "items": { "type": "string", "minLength": 1 }
+            },
+            "truncated": {
+              "type": "array",
+              "description": "Channels (or dmIds) whose gap since their `since` cursor the provider will not replay in full; it replays none of their gap (§7.1, Truncation). Each is also in `channels`. Omitted, never empty, when nothing was truncated.",
+              "minItems": 1,
+              "uniqueItems": true,
+              "items": { "type": "string", "minLength": 1 }
             }
           }
         }

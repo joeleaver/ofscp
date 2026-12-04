@@ -1,0 +1,15 @@
+{
+  "id": "evt_102",
+  "type": "subscribed",
+  "ts": "2026-01-01T12:00:00Z",
+  "correlationId": "cli_003",
+  "data": {
+    "channels": [
+      "chn_general",
+      "chn_random"
+    ],
+    "truncated": [
+      "chn_general"
+    ]
+  }
+}
