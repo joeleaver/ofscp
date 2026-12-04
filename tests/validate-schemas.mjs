@@ -227,8 +227,9 @@ async function main() {
     ['tests/presence-update-request.offline.invalid.json', 'schemas/v0.1/presence-update-request.json'],
     // §7.1 envelope: `ts` is required on server→client events,
     ['tests/ws-subscribed.no-ts.invalid.json', 'schemas/v0.1/ws/subscribed.json'],
-    // §7.1 Truncation: `truncated` is omitted, never empty,
+    // §7.1 Truncation: `truncated` is omitted, never empty, and names each channel once,
     ['tests/ws-subscribed.empty-truncated.invalid.json', 'schemas/v0.1/ws/subscribed.json'],
+    ['tests/ws-subscribed.duplicate-truncated.invalid.json', 'schemas/v0.1/ws/subscribed.json'],
     // `id` on every command,
     ['tests/ws-subscribe.no-id.invalid.json', 'schemas/v0.1/ws/subscribe.json'],
     // and `data` is always an object.

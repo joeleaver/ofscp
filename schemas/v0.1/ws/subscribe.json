@@ -26,7 +26,7 @@
             },
             "since": {
               "type": "object",
-              "description": "Optional per-channel resume cursors (channelId -> opaque cursor from a prior timeline event or REST page). The provider replays message events after each cursor, then goes live.",
+              "description": "Optional per-channel resume cursors (channelId -> opaque cursor from a prior timeline event or REST page). The provider replays message events after each cursor, then goes live; a channel whose gap it will not replay in full is listed in the `subscribed` ack's `truncated` and gets no replay (§7.1).",
               "additionalProperties": { "$ref": "../defs/common.json#/$defs/OpaqueCursor" }
             }
           }
