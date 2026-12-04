@@ -143,6 +143,7 @@ async function main() {
     ['tests/ws-subscribe.sample.json', 'schemas/v0.1/ws/subscribe.json'],
     ['tests/ws-unsubscribe.sample.json', 'schemas/v0.1/ws/unsubscribe.json'],
     ['tests/ws-subscribed.sample.json', 'schemas/v0.1/ws/subscribed.json'],
+    ['tests/ws-subscribed-truncated.sample.json', 'schemas/v0.1/ws/subscribed.json'],
     ['tests/ws-unsubscribed.sample.json', 'schemas/v0.1/ws/unsubscribed.json'],
     ['tests/ws-unsubscribed-revoked.sample.json', 'schemas/v0.1/ws/unsubscribed.json'],
     ['tests/ws-message-create.sample.json', 'schemas/v0.1/ws/message-create.json'],
@@ -226,6 +227,8 @@ async function main() {
     ['tests/presence-update-request.offline.invalid.json', 'schemas/v0.1/presence-update-request.json'],
     // §7.1 envelope: `ts` is required on server→client events,
     ['tests/ws-subscribed.no-ts.invalid.json', 'schemas/v0.1/ws/subscribed.json'],
+    // §7.1 Truncation: `truncated` is omitted, never empty,
+    ['tests/ws-subscribed.empty-truncated.invalid.json', 'schemas/v0.1/ws/subscribed.json'],
     // `id` on every command,
     ['tests/ws-subscribe.no-id.invalid.json', 'schemas/v0.1/ws/subscribe.json'],
     // and `data` is always an object.
