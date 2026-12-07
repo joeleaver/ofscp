@@ -74,6 +74,8 @@ async function main() {
     ['tests/group-update-request.sample.json', 'schemas/v0.1/group-update-request.json'],
     ['tests/channel-create-request.sample.json', 'schemas/v0.1/channel-create-request.json'],
     ['tests/channel-update-request.sample.json', 'schemas/v0.1/channel-update-request.json'],
+    // §5.5: the schema accepts null for any channel; a text channel's 400 is the provider's check.
+    ['tests/channel-update-request.null-call-limit.sample.json', 'schemas/v0.1/channel-update-request.json'],
     ['tests/invite.sample.json', 'schemas/v0.1/invite.json'],
     ['tests/invites-page.sample.json', 'schemas/v0.1/invites-page.json'],
     ['tests/invite-create-request.sample.json', 'schemas/v0.1/invite-create-request.json'],
@@ -106,6 +108,7 @@ async function main() {
     ['tests/dm-message-create-request.sample.json', 'schemas/v0.1/dm-message-create-request.json'],
     ['tests/ws-dm-message.sample.json', 'schemas/v0.1/ws/dm-message.json'],
     ['tests/ws-dm-reaction.sample.json', 'schemas/v0.1/ws/dm-reaction.json'],
+    ['tests/ws-dm-reaction-removed.sample.json', 'schemas/v0.1/ws/dm-reaction.json'],
     ['tests/ws-dm-typing.sample.json', 'schemas/v0.1/ws/dm-typing.json'],
 
     // Follows & home feed (§7.6)
@@ -294,7 +297,12 @@ async function main() {
     ['tests/notifications-mark-request.null-ids.invalid.json', 'schemas/v0.1/notifications-mark-request.json'],
     ['tests/notifications-mark-request.non-string-id.invalid.json', 'schemas/v0.1/notifications-mark-request.json'],
     // A DM reference must be a reply (§7.4).
-    ['tests/dm-message-create-request.reference-not-reply.invalid.json', 'schemas/v0.1/dm-message-create-request.json']
+    ['tests/dm-message-create-request.reference-not-reply.invalid.json', 'schemas/v0.1/dm-message-create-request.json'],
+    // §7.1/§7.4: a dm.reaction names its reaction: the Reaction on added, key and author on removed.
+    ['tests/ws-dm-reaction.added-no-reaction.invalid.json', 'schemas/v0.1/ws/dm-reaction.json'],
+    ['tests/ws-dm-reaction.removed-no-author.invalid.json', 'schemas/v0.1/ws/dm-reaction.json'],
+    // §5.5, §9.6: callLimit is a positive integer or null.
+    ['tests/channel-update-request.zero-call-limit.invalid.json', 'schemas/v0.1/channel-update-request.json']
   ];
 
   for (const [samplePath, schemaPath] of rejectCases) {

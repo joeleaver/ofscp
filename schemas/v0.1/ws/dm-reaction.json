@@ -14,22 +14,26 @@
           "type": "object",
           "additionalProperties": true,
           "required": ["dmId", "messageId", "state"],
+          "allOf": [
+            { "if": { "properties": { "state": { "const": "added" } }, "required": ["state"] }, "then": { "required": ["reaction"] } },
+            { "if": { "properties": { "state": { "const": "removed" } }, "required": ["state"] }, "then": { "required": ["key", "author"] } }
+          ],
           "properties": {
             "dmId": { "$ref": "../defs/common.json#/$defs/DmId" },
             "messageId": { "type": "string", "minLength": 1 },
             "state": { "type": "string", "enum": ["added", "removed"] },
             "reaction": {
               "$ref": "../defs/messaging.json#/$defs/Reaction",
-              "description": "Present on state=added; the full Reaction object."
+              "description": "Required on state=added; the full Reaction object. Its reference.id equals messageId. With the holding provider, its author and key identify the reaction (§7.1, Repeated and reordered reaction events)."
             },
             "key": {
               "type": "string",
               "minLength": 1,
-              "description": "Present on state=removed; the reaction key that was removed."
+              "description": "Required on state=removed; the reaction key that was removed."
             },
             "author": {
               "$ref": "../defs/identity.json#/$defs/UserRef",
-              "description": "Present on state=removed; the actor whose reaction was removed."
+              "description": "Required on state=removed; the actor whose reaction was removed."
             }
           }
         }

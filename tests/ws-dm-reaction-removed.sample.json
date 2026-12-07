@@ -1,0 +1,12 @@
+{
+  "id": "evt_911",
+  "type": "dm.reaction",
+  "ts": "2026-01-05T18:44:00Z",
+  "data": {
+    "dmId": "dm_c2a3a0d4bc7aa54700d2f412c42fc0155df6071e502977e4988933eef7e46868",
+    "messageId": "msg_77",
+    "state": "removed",
+    "key": "heart",
+    "author": "bob@b.com"
+  }
+}
