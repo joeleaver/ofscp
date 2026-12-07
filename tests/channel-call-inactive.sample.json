@@ -1,0 +1,13 @@
+{
+  "id": "chn_voice2",
+  "groupId": "grp_1",
+  "name": "lounge",
+  "type": "call",
+  "tier": "group",
+  "call": {
+    "state": "inactive"
+  },
+  "createdAt": "2025-03-01T12:00:00Z",
+  "updatedAt": "2025-03-01T12:00:00Z",
+  "metadata": []
+}

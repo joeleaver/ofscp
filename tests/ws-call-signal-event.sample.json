@@ -1,0 +1,21 @@
+{
+  "id": "evt_911",
+  "type": "call.signal",
+  "ts": "2026-12-07T16:02:05Z",
+  "data": {
+    "call": "call_7f3a",
+    "from": "cps_20",
+    "fromUser": "bob@b.com",
+    "kind": "offer",
+    "description": {
+      "type": "offer",
+      "sdp": "v=0\r\n"
+    },
+    "tracks": [
+      {
+        "mid": "0",
+        "source": "microphone"
+      }
+    ]
+  }
+}

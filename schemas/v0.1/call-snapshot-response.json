@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/ofscp/schemas/v0.1/call-snapshot-response.json",
+  "title": "OFSCP call snapshot response (v0.1)",
+  "description": "Answer to GET .../channels/{channelId}/call and GET /api/dms/{dmId}/call (§9.2): the call, or { state: inactive } for a call channel with no call.",
+  "oneOf": [
+    {
+      "$ref": "./defs/calls.json#/$defs/Call"
+    },
+    {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "state"
+      ],
+      "properties": {
+        "state": {
+          "const": "inactive"
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/ofscp/schemas/v0.1/call-move-request.json",
+  "title": "OFSCP call move request (v0.1)",
+  "description": "Body of POST .../call/participants/{userRef}/move (§9.6).",
+  "type": "object",
+  "additionalProperties": true,
+  "required": [
+    "channelId"
+  ],
+  "properties": {
+    "channelId": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

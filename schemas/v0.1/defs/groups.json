@@ -8,39 +8,78 @@
       "type": "string",
       "minLength": 1,
       "description": "A membership role. Canonical roles are `owner`, `admin`, `member`, and `guest`; a group MAY define additional roles via its `roles` catalogue.",
-      "examples": ["owner", "admin", "member", "moderator"]
+      "examples": [
+        "owner",
+        "admin",
+        "member",
+        "moderator"
+      ]
     },
     "RoleDefinition": {
       "type": "object",
       "additionalProperties": true,
-      "required": ["name"],
+      "required": [
+        "name"
+      ],
       "description": "A role a group defines (§5.2). Declares a role's name (and optional UI hints) so clients can offer it for assignment and render it, including custom roles beyond the canonical owner/admin/member/guest. A role's permissions are resolved from the group's `permissions` map, not from this object.",
       "properties": {
-        "name": { "$ref": "#/$defs/Role" },
-        "label": { "type": "string", "description": "Optional human-readable display name; defaults to `name`." },
-        "color": { "type": "string", "description": "Optional UI hint, e.g. a hex color for a role badge." }
+        "name": {
+          "$ref": "#/$defs/Role"
+        },
+        "label": {
+          "type": "string",
+          "description": "Optional human-readable display name; defaults to `name`."
+        },
+        "color": {
+          "type": "string",
+          "description": "Optional UI hint, e.g. a hex color for a role badge."
+        }
       }
     },
     "JoinPolicy": {
       "type": "string",
-      "enum": ["open", "request", "invite"],
+      "enum": [
+        "open",
+        "request",
+        "invite"
+      ],
       "description": "open = anyone may join; request = join requires approval; invite = invitation only."
     },
     "ChannelType": {
       "type": "string",
-      "enum": ["text", "call"]
+      "enum": [
+        "text",
+        "call"
+      ]
     },
     "GroupPermissions": {
       "type": "object",
       "description": "Maps an action to the exact set of roles permitted to perform it. A role may perform an action iff it is listed for that action — there is no rank inheritance between roles. The owner implicitly holds every permission and is always allowed. Common actions: `post`, `moderate`, `manage`. Providers MAY define additional actions.",
       "additionalProperties": {
         "type": "array",
-        "items": { "$ref": "#/$defs/Role" }
+        "items": {
+          "$ref": "#/$defs/Role"
+        }
       },
       "properties": {
-        "post": { "type": "array", "items": { "$ref": "#/$defs/Role" } },
-        "moderate": { "type": "array", "items": { "$ref": "#/$defs/Role" } },
-        "manage": { "type": "array", "items": { "$ref": "#/$defs/Role" } }
+        "post": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Role"
+          }
+        },
+        "moderate": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Role"
+          }
+        },
+        "manage": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Role"
+          }
+        }
       }
     },
     "ChannelPermissions": {
@@ -48,89 +87,237 @@
       "description": "Per-channel permission overrides (§5.2). Maps a channel action to the exact set of roles permitted to perform it, refining the group's `permissions`. Grant actions (`view`, `post:message`, `post:memo`, `post:article`, `react`) use exact membership: an actor is allowed iff their role is listed for the action (owner is always allowed); there is no rank inheritance. When an action is omitted the channel inherits the group equivalent (`post:*` and `react` fall back to group `post`; `view` falls back to the channel `tier`). `replyOnly` is a restriction, not a grant: an actor whose role is listed (owner exempt) may post only when the message carries a `reference` (i.e. is a reply). `replyOnlyTo`, when present, further constrains such replies so the referenced parent message's `type` must be one of the listed types.",
       "additionalProperties": {
         "type": "array",
-        "items": { "$ref": "#/$defs/Role" }
+        "items": {
+          "$ref": "#/$defs/Role"
+        }
       },
       "properties": {
-        "view": { "type": "array", "items": { "$ref": "#/$defs/Role" } },
-        "post:message": { "type": "array", "items": { "$ref": "#/$defs/Role" } },
-        "post:memo": { "type": "array", "items": { "$ref": "#/$defs/Role" } },
-        "post:article": { "type": "array", "items": { "$ref": "#/$defs/Role" } },
-        "react": { "type": "array", "items": { "$ref": "#/$defs/Role" } },
-        "replyOnly": { "type": "array", "items": { "$ref": "#/$defs/Role" } },
+        "view": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Role"
+          }
+        },
+        "post:message": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Role"
+          }
+        },
+        "post:memo": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Role"
+          }
+        },
+        "post:article": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Role"
+          }
+        },
+        "react": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Role"
+          }
+        },
+        "replyOnly": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Role"
+          }
+        },
         "replyOnlyTo": {
           "type": "array",
-          "items": { "type": "string", "enum": ["message", "memo", "article"] },
+          "items": {
+            "type": "string",
+            "enum": [
+              "message",
+              "memo",
+              "article"
+            ]
+          },
           "description": "Parent message types a reply-restricted actor may reply to. Omitted = any type."
         }
       }
     },
     "CallSummary": {
-      "type": "object",
-      "additionalProperties": true,
-      "required": ["active"],
-      "description": "Lightweight, derived call status for a call channel — a read-time projection of the authoritative call state (§9.1), not an independently-stored value. Full signaling state is defined in §9.",
-      "properties": {
-        "active": { "type": "boolean" },
-        "participants": {
-          "type": "array",
-          "items": { "$ref": "./identity.json#/$defs/UserRef" }
-        }
-      }
+      "$ref": "./calls.json#/$defs/CallSummary"
     },
     "Group": {
       "type": "object",
       "additionalProperties": true,
-      "required": ["id", "name", "owner", "joinPolicy", "tier", "permissions", "createdAt", "updatedAt", "metadata"],
+      "required": [
+        "id",
+        "name",
+        "owner",
+        "joinPolicy",
+        "tier",
+        "permissions",
+        "createdAt",
+        "updatedAt",
+        "metadata"
+      ],
       "description": "Canonical group object. Channels are not embedded; fetch them via GET /api/groups/{groupId}/channels.",
       "properties": {
-        "id": { "$ref": "./common.json#/$defs/LocalId" },
-        "name": { "type": "string", "minLength": 1 },
-        "description": { "type": "string" },
-        "owner": { "$ref": "./identity.json#/$defs/UserRef" },
-        "joinPolicy": { "$ref": "#/$defs/JoinPolicy" },
-        "tier": { "$ref": "./common.json#/$defs/Tier" },
-        "permissions": { "$ref": "#/$defs/GroupPermissions" },
+        "id": {
+          "$ref": "./common.json#/$defs/LocalId"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "description": {
+          "type": "string"
+        },
+        "owner": {
+          "$ref": "./identity.json#/$defs/UserRef"
+        },
+        "joinPolicy": {
+          "$ref": "#/$defs/JoinPolicy"
+        },
+        "tier": {
+          "$ref": "./common.json#/$defs/Tier"
+        },
+        "permissions": {
+          "$ref": "#/$defs/GroupPermissions"
+        },
         "roles": {
           "type": "array",
-          "items": { "$ref": "#/$defs/RoleDefinition" },
+          "items": {
+            "$ref": "#/$defs/RoleDefinition"
+          },
           "description": "Optional catalogue of the roles this group defines, including custom roles beyond the canonical owner/admin/member/guest (§5.2). Absent = canonical roles only."
         },
         "membership": {
           "$ref": "#/$defs/Membership",
           "description": "The caller's own membership, present only in an answer to a request signed by a member (§5.5). Absence does not prove the caller is not a member."
         },
-        "createdAt": { "$ref": "./common.json#/$defs/Rfc3339DateTime" },
-        "updatedAt": { "$ref": "./common.json#/$defs/Rfc3339DateTime" },
-        "metadata": { "$ref": "./objects.json#/$defs/MetadataList" }
+        "createdAt": {
+          "$ref": "./common.json#/$defs/Rfc3339DateTime"
+        },
+        "updatedAt": {
+          "$ref": "./common.json#/$defs/Rfc3339DateTime"
+        },
+        "metadata": {
+          "$ref": "./objects.json#/$defs/MetadataList"
+        }
       }
     },
     "Channel": {
       "type": "object",
       "additionalProperties": true,
-      "required": ["id", "groupId", "type", "tier", "createdAt", "updatedAt", "metadata"],
+      "required": [
+        "id",
+        "groupId",
+        "type",
+        "tier",
+        "createdAt",
+        "updatedAt",
+        "metadata"
+      ],
       "properties": {
-        "id": { "$ref": "./common.json#/$defs/LocalId" },
-        "groupId": { "$ref": "./common.json#/$defs/LocalId" },
-        "name": { "type": "string" },
-        "type": { "$ref": "#/$defs/ChannelType" },
-        "tier": { "$ref": "./common.json#/$defs/Tier" },
-        "topic": { "type": "string" },
-        "tags": { "type": "array", "items": { "type": "string" } },
-        "permissions": { "$ref": "#/$defs/ChannelPermissions" },
-        "call": { "$ref": "#/$defs/CallSummary" },
-        "createdAt": { "$ref": "./common.json#/$defs/Rfc3339DateTime" },
-        "updatedAt": { "$ref": "./common.json#/$defs/Rfc3339DateTime" },
-        "metadata": { "$ref": "./objects.json#/$defs/MetadataList" }
-      }
+        "id": {
+          "$ref": "./common.json#/$defs/LocalId"
+        },
+        "groupId": {
+          "$ref": "./common.json#/$defs/LocalId"
+        },
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "$ref": "#/$defs/ChannelType"
+        },
+        "tier": {
+          "$ref": "./common.json#/$defs/Tier"
+        },
+        "topic": {
+          "type": "string"
+        },
+        "tags": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "permissions": {
+          "$ref": "#/$defs/ChannelPermissions"
+        },
+        "call": {
+          "$ref": "#/$defs/CallSummary",
+          "description": "Required on `call` channels; absent on `text` channels (§9.6)."
+        },
+        "createdAt": {
+          "$ref": "./common.json#/$defs/Rfc3339DateTime"
+        },
+        "updatedAt": {
+          "$ref": "./common.json#/$defs/Rfc3339DateTime"
+        },
+        "metadata": {
+          "$ref": "./objects.json#/$defs/MetadataList"
+        },
+        "callLimit": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "The most participants this call channel's call may hold (§9.6). Only on `call` channels."
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "type": {
+                "const": "call"
+              }
+            },
+            "required": [
+              "type"
+            ]
+          },
+          "then": {
+            "required": [
+              "call"
+            ]
+          },
+          "else": {
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "call"
+                  ]
+                },
+                {
+                  "required": [
+                    "callLimit"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
     },
     "Invite": {
       "type": "object",
       "additionalProperties": true,
-      "required": ["id", "groupId", "uses", "createdBy", "createdAt"],
+      "required": [
+        "id",
+        "groupId",
+        "uses",
+        "createdBy",
+        "createdAt"
+      ],
       "description": "A join link / invite token granting membership to a group (optionally a specific channel).",
       "properties": {
-        "id": { "$ref": "./common.json#/$defs/LocalId" },
-        "groupId": { "$ref": "./common.json#/$defs/LocalId" },
+        "id": {
+          "$ref": "./common.json#/$defs/LocalId"
+        },
+        "groupId": {
+          "$ref": "./common.json#/$defs/LocalId"
+        },
         "channelId": {
           "type": "string",
           "minLength": 1,
@@ -154,19 +341,36 @@
           "minimum": 1,
           "description": "Maximum redemptions; omitted means unlimited."
         },
-        "uses": { "type": "integer", "minimum": 0 },
-        "expiresAt": { "$ref": "./common.json#/$defs/Rfc3339DateTime" },
-        "createdBy": { "$ref": "./identity.json#/$defs/UserRef" },
-        "createdAt": { "$ref": "./common.json#/$defs/Rfc3339DateTime" }
+        "uses": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "expiresAt": {
+          "$ref": "./common.json#/$defs/Rfc3339DateTime"
+        },
+        "createdBy": {
+          "$ref": "./identity.json#/$defs/UserRef"
+        },
+        "createdAt": {
+          "$ref": "./common.json#/$defs/Rfc3339DateTime"
+        }
       }
     },
     "Member": {
       "type": "object",
       "additionalProperties": true,
-      "required": ["user", "role", "joinedAt"],
+      "required": [
+        "user",
+        "role",
+        "joinedAt"
+      ],
       "properties": {
-        "user": { "$ref": "./identity.json#/$defs/UserRef" },
-        "role": { "$ref": "#/$defs/Role" },
+        "user": {
+          "$ref": "./identity.json#/$defs/UserRef"
+        },
+        "role": {
+          "$ref": "#/$defs/Role"
+        },
         "displayNameOverride": {
           "type": "string",
           "description": "Optional group-scoped display name that overrides the user's global `UserProfile.displayName` (§5.1.1) within this group only. Absent = use the global display name."
@@ -180,18 +384,31 @@
     "Membership": {
       "type": "object",
       "additionalProperties": true,
-      "required": ["role", "joinedAt"],
+      "required": [
+        "role",
+        "joinedAt"
+      ],
       "description": "The caller's own membership of a group, returned as Group.membership by GET /api/groups/{groupId} to a signed member (§5.5). Authoritative.",
       "properties": {
-        "role": { "$ref": "#/$defs/Role" },
-        "joinedAt": { "$ref": "./common.json#/$defs/Rfc3339DateTime" },
-        "displayNameOverride": { "type": "string", "description": "The caller's group-scoped display name, if set (§5.7)." }
+        "role": {
+          "$ref": "#/$defs/Role"
+        },
+        "joinedAt": {
+          "$ref": "./common.json#/$defs/Rfc3339DateTime"
+        },
+        "displayNameOverride": {
+          "type": "string",
+          "description": "The caller's group-scoped display name, if set (§5.7)."
+        }
       }
     },
     "GroupPointer": {
       "type": "object",
       "additionalProperties": true,
-      "required": ["group", "updatedAt"],
+      "required": [
+        "group",
+        "updatedAt"
+      ],
       "description": "An entry in the user's group list at their home provider (§5.7, My groups): a group the provider hosts and the user belongs to, or a pointer the user's client recorded for a remote group.",
       "properties": {
         "group": {
@@ -202,21 +419,47 @@
           "$ref": "#/$defs/Role",
           "description": "For a group the home provider hosts, the user's current role. For a remote group, a client-recorded hint that MAY be stale or absent; the authority is Group.membership at the group's provider (§5.5)."
         },
-        "updatedAt": { "$ref": "./common.json#/$defs/Rfc3339DateTime" }
+        "updatedAt": {
+          "$ref": "./common.json#/$defs/Rfc3339DateTime"
+        }
       }
     },
     "JoinRequest": {
       "type": "object",
       "additionalProperties": true,
-      "required": ["id", "groupId", "user", "state", "requestedAt"],
+      "required": [
+        "id",
+        "groupId",
+        "user",
+        "state",
+        "requestedAt"
+      ],
       "description": "A pending request to join a group whose joinPolicy is `request`.",
       "properties": {
-        "id": { "$ref": "./common.json#/$defs/LocalId" },
-        "groupId": { "$ref": "./common.json#/$defs/LocalId" },
-        "user": { "$ref": "./identity.json#/$defs/UserRef" },
-        "state": { "type": "string", "enum": ["pending", "approved", "denied"] },
-        "message": { "type": "string", "description": "Optional note from the requester." },
-        "requestedAt": { "$ref": "./common.json#/$defs/Rfc3339DateTime" }
+        "id": {
+          "$ref": "./common.json#/$defs/LocalId"
+        },
+        "groupId": {
+          "$ref": "./common.json#/$defs/LocalId"
+        },
+        "user": {
+          "$ref": "./identity.json#/$defs/UserRef"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "approved",
+            "denied"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "description": "Optional note from the requester."
+        },
+        "requestedAt": {
+          "$ref": "./common.json#/$defs/Rfc3339DateTime"
+        }
       }
     }
   }

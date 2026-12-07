@@ -1,0 +1,9 @@
+{
+  "id": "cli_902",
+  "type": "call.join",
+  "data": {
+    "groupId": "grp_1",
+    "channelId": "chn_voice",
+    "resume": "cps_20"
+  }
+}

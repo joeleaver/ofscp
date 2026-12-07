@@ -8,9 +8,6 @@
   "required": [
     "id",
     "type",
-    "sourceMessageId",
-    "channelId",
-    "groupId",
     "author",
     "createdAt"
   ],
@@ -21,7 +18,7 @@
     "type": {
       "type": "string",
       "minLength": 1,
-      "description": "`mention`, `reply` or `message`; unknown values MUST be tolerated (§2.3)."
+      "description": "`mention`, `reply`, `message` or `missedCall`; unknown values MUST be tolerated (§2.3)."
     },
     "sourceMessageId": {
       "$ref": "./defs/common.json#/$defs/LocalId"
@@ -43,6 +40,39 @@
     },
     "readAt": {
       "$ref": "./defs/common.json#/$defs/Rfc3339DateTime"
+    },
+    "callId": {
+      "$ref": "./defs/common.json#/$defs/LocalId"
+    },
+    "dmId": {
+      "$ref": "./defs/common.json#/$defs/DmId"
+    },
+    "video": {
+      "type": "boolean"
     }
-  }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "missedCall"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "callId",
+          "dmId"
+        ]
+      },
+      "else": {
+        "required": [
+          "sourceMessageId",
+          "channelId",
+          "groupId"
+        ]
+      }
+    }
+  ]
 }

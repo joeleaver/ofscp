@@ -1,0 +1,32 @@
+{
+  "id": "chn_voice",
+  "groupId": "grp_1",
+  "name": "standup",
+  "type": "call",
+  "tier": "group",
+  "callLimit": 10,
+  "call": {
+    "state": "active",
+    "id": "call_7f3a",
+    "startedAt": "2026-12-07T16:02:00Z",
+    "participants": [
+      {
+        "user": "jane@a.com",
+        "muted": false,
+        "deafened": false,
+        "camera": true,
+        "screen": false
+      },
+      {
+        "user": "bob@b.com",
+        "muted": true,
+        "deafened": false,
+        "camera": false,
+        "screen": true
+      }
+    ]
+  },
+  "createdAt": "2025-03-01T12:00:00Z",
+  "updatedAt": "2025-03-01T12:00:00Z",
+  "metadata": []
+}

@@ -1,0 +1,430 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/ofscp/schemas/v0.1/defs/calls.json",
+  "title": "OFSCP call definitions (v0.1)",
+  "description": "Shared definitions for real-time calls (§9).",
+  "$defs": {
+    "CallTopology": {
+      "type": "string",
+      "enum": [
+        "mesh",
+        "sfu"
+      ],
+      "description": "mesh: each pair of participants keeps one peer connection. sfu: each participant keeps one peer connection with the host's forwarding unit (§9.4)."
+    },
+    "SessionId": {
+      "type": "string",
+      "minLength": 1,
+      "not": {
+        "const": "sfu"
+      },
+      "description": "A participant session id, issued by the host per participation (§9.3). Never the reserved address `sfu`."
+    },
+    "CallParticipant": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "session",
+        "user",
+        "role",
+        "joinedAt",
+        "muted",
+        "deafened",
+        "camera",
+        "screen",
+        "serverMuted",
+        "serverDeafened"
+      ],
+      "description": "One participant of a call (§9.5).",
+      "properties": {
+        "session": {
+          "$ref": "#/$defs/SessionId"
+        },
+        "user": {
+          "$ref": "./identity.json#/$defs/UserRef"
+        },
+        "role": {
+          "type": "string",
+          "minLength": 1,
+          "description": "`participant` in a channel call; `caller` or `callee` in a direct call (§9.2). Unknown values MUST be tolerated (§2.3). Call roles carry no powers."
+        },
+        "joinedAt": {
+          "$ref": "./common.json#/$defs/Rfc3339DateTime"
+        },
+        "muted": {
+          "type": "boolean"
+        },
+        "deafened": {
+          "type": "boolean"
+        },
+        "camera": {
+          "type": "boolean"
+        },
+        "screen": {
+          "type": "boolean"
+        },
+        "serverMuted": {
+          "type": "boolean"
+        },
+        "serverDeafened": {
+          "type": "boolean"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "deafened": {
+                "const": true
+              }
+            },
+            "required": [
+              "deafened"
+            ]
+          },
+          "then": {
+            "properties": {
+              "muted": {
+                "const": true
+              }
+            }
+          }
+        }
+      ]
+    },
+    "CallLimits": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "maxParticipants",
+        "maxVideoTracks"
+      ],
+      "properties": {
+        "maxParticipants": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "maxVideoTracks": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "Call": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "id",
+        "kind",
+        "state",
+        "topology",
+        "startedBy",
+        "startedAt",
+        "limits",
+        "participants",
+        "metadata"
+      ],
+      "description": "A call as its host holds it (§9.2).",
+      "properties": {
+        "id": {
+          "$ref": "./common.json#/$defs/LocalId"
+        },
+        "kind": {
+          "type": "string",
+          "enum": [
+            "channel",
+            "direct"
+          ]
+        },
+        "groupId": {
+          "$ref": "./common.json#/$defs/LocalId"
+        },
+        "channelId": {
+          "$ref": "./common.json#/$defs/LocalId"
+        },
+        "dmId": {
+          "$ref": "./common.json#/$defs/DmId"
+        },
+        "state": {
+          "type": "string",
+          "enum": [
+            "ringing",
+            "active"
+          ]
+        },
+        "topology": {
+          "$ref": "#/$defs/CallTopology"
+        },
+        "video": {
+          "type": "boolean"
+        },
+        "startedBy": {
+          "$ref": "./identity.json#/$defs/UserRef"
+        },
+        "startedAt": {
+          "$ref": "./common.json#/$defs/Rfc3339DateTime"
+        },
+        "limits": {
+          "$ref": "#/$defs/CallLimits"
+        },
+        "participants": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "$ref": "#/$defs/CallParticipant"
+          }
+        },
+        "metadata": {
+          "$ref": "./objects.json#/$defs/MetadataList"
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "channel"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "groupId",
+              "channelId"
+            ],
+            "properties": {
+              "state": {
+                "const": "active"
+              }
+            },
+            "not": {
+              "required": [
+                "dmId"
+              ]
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "kind": {
+                "const": "direct"
+              }
+            },
+            "required": [
+              "kind"
+            ]
+          },
+          "then": {
+            "required": [
+              "dmId"
+            ],
+            "not": {
+              "anyOf": [
+                {
+                  "required": [
+                    "groupId"
+                  ]
+                },
+                {
+                  "required": [
+                    "channelId"
+                  ]
+                }
+              ]
+            }
+          }
+        }
+      ]
+    },
+    "CallSession": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "call",
+        "session",
+        "iceServers"
+      ],
+      "description": "The answer to a join, carried by call.joined and call.moved (§9.3, §9.6).",
+      "properties": {
+        "call": {
+          "$ref": "#/$defs/Call"
+        },
+        "session": {
+          "$ref": "#/$defs/SessionId"
+        },
+        "iceServers": {
+          "type": "array",
+          "items": {
+            "$ref": "./common.json#/$defs/IceServer"
+          }
+        }
+      }
+    },
+    "TrackLabel": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "mid",
+        "source"
+      ],
+      "properties": {
+        "mid": {
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "type": "string",
+          "enum": [
+            "microphone",
+            "camera",
+            "screen",
+            "screenAudio"
+          ]
+        },
+        "session": {
+          "$ref": "#/$defs/SessionId",
+          "description": "In an sfu call, set by the host on each forwarded section: whose track it is (§9.4)."
+        }
+      }
+    },
+    "SessionDescription": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "type",
+        "sdp"
+      ],
+      "properties": {
+        "type": {
+          "type": "string",
+          "enum": [
+            "offer",
+            "answer"
+          ]
+        },
+        "sdp": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    },
+    "IceCandidate": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "candidate"
+      ],
+      "description": "RTCIceCandidateInit. An empty `candidate` marks the end of candidates (§9.4).",
+      "properties": {
+        "candidate": {
+          "type": "string"
+        },
+        "sdpMid": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "sdpMLineIndex": {
+          "type": [
+            "integer",
+            "null"
+          ],
+          "minimum": 0
+        },
+        "usernameFragment": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    },
+    "CallSummary": {
+      "type": "object",
+      "additionalProperties": true,
+      "required": [
+        "state"
+      ],
+      "description": "Derived, read-time projection of a call channel's call (§9.6), never independently stored.",
+      "properties": {
+        "state": {
+          "type": "string",
+          "enum": [
+            "inactive",
+            "active"
+          ]
+        },
+        "id": {
+          "$ref": "./common.json#/$defs/LocalId"
+        },
+        "startedAt": {
+          "$ref": "./common.json#/$defs/Rfc3339DateTime"
+        },
+        "participants": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": true,
+            "required": [
+              "user",
+              "muted",
+              "deafened",
+              "camera",
+              "screen"
+            ],
+            "properties": {
+              "user": {
+                "$ref": "./identity.json#/$defs/UserRef"
+              },
+              "muted": {
+                "type": "boolean"
+              },
+              "deafened": {
+                "type": "boolean"
+              },
+              "camera": {
+                "type": "boolean"
+              },
+              "screen": {
+                "type": "boolean"
+              }
+            }
+          }
+        }
+      },
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "state": {
+                "const": "active"
+              }
+            }
+          },
+          "then": {
+            "required": [
+              "id",
+              "startedAt",
+              "participants"
+            ]
+          }
+        }
+      ]
+    },
+    "CallEndReason": {
+      "type": "string",
+      "minLength": 1,
+      "description": "`empty`, `left`, `ended`, `declined`, `cancelled` or `missed` (§9.8). Unknown values MUST be tolerated (§2.3)."
+    },
+    "ParticipantLeftReason": {
+      "type": "string",
+      "minLength": 1,
+      "description": "`left`, `disconnected`, `switched`, `removed`, `moved` or `access` (§9.8). Unknown values MUST be tolerated (§2.3)."
+    }
+  }
+}

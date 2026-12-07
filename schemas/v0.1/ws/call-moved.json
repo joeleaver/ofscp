@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/ofscp/schemas/v0.1/ws/call-moved.json",
+  "title": "OFSCP WS call.moved event (v0.1)",
+  "description": "A moderator moved this connection's participation: the new call session (§9.6).",
+  "allOf": [
+    {
+      "$ref": "./event-envelope.json"
+    },
+    {
+      "type": "object",
+      "required": [
+        "type",
+        "data"
+      ],
+      "properties": {
+        "type": {
+          "const": "call.moved"
+        },
+        "data": {
+          "$ref": "../defs/calls.json#/$defs/CallSession"
+        }
+      }
+    }
+  ]
+}

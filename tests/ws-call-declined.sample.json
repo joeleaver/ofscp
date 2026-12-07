@@ -1,0 +1,9 @@
+{
+  "id": "evt_923",
+  "type": "call.declined",
+  "correlationId": "cli_904",
+  "ts": "2026-12-07T16:02:05Z",
+  "data": {
+    "call": "call_8c1"
+  }
+}

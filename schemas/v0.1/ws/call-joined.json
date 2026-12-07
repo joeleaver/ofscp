@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/ofscp/schemas/v0.1/ws/call-joined.json",
+  "title": "OFSCP WS call.joined event (v0.1)",
+  "description": "Acknowledgement of call.join: the call session (§9.3).",
+  "allOf": [
+    {
+      "$ref": "./event-envelope.json"
+    },
+    {
+      "type": "object",
+      "required": [
+        "type",
+        "data"
+      ],
+      "properties": {
+        "type": {
+          "const": "call.joined"
+        },
+        "data": {
+          "$ref": "../defs/calls.json#/$defs/CallSession"
+        }
+      }
+    }
+  ]
+}

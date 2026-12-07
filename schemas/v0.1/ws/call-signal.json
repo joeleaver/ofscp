@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/ofscp/schemas/v0.1/ws/call-signal.json",
+  "title": "OFSCP WS call.signal command (v0.1)",
+  "description": "Send one SDP description or ICE candidate to one participant, or to the host's forwarding unit (§9.4).",
+  "allOf": [
+    {
+      "$ref": "./command-envelope.json"
+    },
+    {
+      "type": "object",
+      "required": [
+        "type",
+        "data"
+      ],
+      "properties": {
+        "type": {
+          "const": "call.signal"
+        },
+        "data": {
+          "type": "object",
+          "additionalProperties": true,
+          "required": [
+            "call",
+            "to",
+            "kind"
+          ],
+          "properties": {
+            "call": {
+              "type": "string",
+              "minLength": 1
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "offer",
+                "answer",
+                "ice"
+              ]
+            },
+            "description": {
+              "$ref": "../defs/calls.json#/$defs/SessionDescription"
+            },
+            "candidate": {
+              "$ref": "../defs/calls.json#/$defs/IceCandidate"
+            },
+            "tracks": {
+              "type": "array",
+              "items": {
+                "$ref": "../defs/calls.json#/$defs/TrackLabel"
+              }
+            },
+            "to": {
+              "type": "string",
+              "minLength": 1,
+              "description": "A participant session id, or `sfu` in an sfu call (§9.4)."
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "offer"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "then": {
+                "required": [
+                  "description",
+                  "tracks"
+                ],
+                "properties": {
+                  "description": {
+                    "properties": {
+                      "type": {
+                        "const": "offer"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "answer"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "then": {
+                "required": [
+                  "description",
+                  "tracks"
+                ],
+                "properties": {
+                  "description": {
+                    "properties": {
+                      "type": {
+                        "const": "answer"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "kind": {
+                    "const": "ice"
+                  }
+                },
+                "required": [
+                  "kind"
+                ]
+              },
+              "then": {
+                "required": [
+                  "candidate"
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  ]
+}

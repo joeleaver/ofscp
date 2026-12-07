@@ -1,0 +1,7 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/ofscp/schemas/v0.1/call.json",
+  "title": "OFSCP Call (v0.1)",
+  "description": "A call as its host holds it (§9.2).",
+  "$ref": "./defs/calls.json#/$defs/Call"
+}

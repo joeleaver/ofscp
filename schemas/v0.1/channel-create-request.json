@@ -4,14 +4,59 @@
   "title": "OFSCP Channel Create Request (v0.1)",
   "type": "object",
   "additionalProperties": true,
-  "required": ["type"],
+  "required": [
+    "type"
+  ],
   "properties": {
-    "name": { "type": "string" },
-    "type": { "$ref": "./defs/groups.json#/$defs/ChannelType" },
-    "tier": { "$ref": "./defs/common.json#/$defs/Tier" },
-    "topic": { "type": "string" },
-    "tags": { "type": "array", "items": { "type": "string" } },
-    "permissions": { "$ref": "./defs/groups.json#/$defs/ChannelPermissions" },
-    "metadata": { "$ref": "./defs/objects.json#/$defs/MetadataList" }
-  }
+    "name": {
+      "type": "string"
+    },
+    "type": {
+      "$ref": "./defs/groups.json#/$defs/ChannelType"
+    },
+    "tier": {
+      "$ref": "./defs/common.json#/$defs/Tier"
+    },
+    "topic": {
+      "type": "string"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "permissions": {
+      "$ref": "./defs/groups.json#/$defs/ChannelPermissions"
+    },
+    "metadata": {
+      "$ref": "./defs/objects.json#/$defs/MetadataList"
+    },
+    "callLimit": {
+      "type": "integer",
+      "minimum": 1,
+      "description": "Call channels only (§9.6)."
+    }
+  },
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "type": {
+            "const": "text"
+          }
+        },
+        "required": [
+          "type"
+        ]
+      },
+      "then": {
+        "not": {
+          "required": [
+            "callLimit"
+          ]
+        }
+      }
+    }
+  ]
 }

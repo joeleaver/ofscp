@@ -22,8 +22,18 @@
     ]
   },
   "capabilities": {
-    "messageTypes": ["memo", "article", "message", "reaction"],
-    "tiers": ["private", "group", "public", "discoverable"],
+    "messageTypes": [
+      "memo",
+      "article",
+      "message",
+      "reaction"
+    ],
+    "tiers": [
+      "private",
+      "group",
+      "public",
+      "discoverable"
+    ],
     "metadataSchemas": [
       {
         "id": "com.example.poll",
@@ -39,6 +49,19 @@
     "discovery": {
       "sharesKnownProviders": true,
       "discoverFeed": true
+    },
+    "calls": {
+      "mesh": {
+        "maxParticipants": 8,
+        "maxVideoTracks": 4
+      },
+      "sfu": {
+        "maxParticipants": 50,
+        "maxVideoTracks": 25,
+        "simulcast": true
+      },
+      "directCalls": true,
+      "ringSeconds": 45
     }
   }
 }

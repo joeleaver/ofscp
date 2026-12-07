@@ -6,11 +6,34 @@
   "type": "object",
   "additionalProperties": true,
   "properties": {
-    "name": { "type": "string" },
-    "tier": { "$ref": "./defs/common.json#/$defs/Tier" },
-    "topic": { "type": "string" },
-    "tags": { "type": "array", "items": { "type": "string" } },
-    "permissions": { "$ref": "./defs/groups.json#/$defs/ChannelPermissions" },
-    "metadata": { "$ref": "./defs/objects.json#/$defs/MetadataList" }
+    "name": {
+      "type": "string"
+    },
+    "tier": {
+      "$ref": "./defs/common.json#/$defs/Tier"
+    },
+    "topic": {
+      "type": "string"
+    },
+    "tags": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "permissions": {
+      "$ref": "./defs/groups.json#/$defs/ChannelPermissions"
+    },
+    "metadata": {
+      "$ref": "./defs/objects.json#/$defs/MetadataList"
+    },
+    "callLimit": {
+      "type": [
+        "integer",
+        "null"
+      ],
+      "minimum": 1,
+      "description": "Call channels only (§9.6). null removes the limit."
+    }
   }
 }

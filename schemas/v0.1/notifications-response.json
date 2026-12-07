@@ -42,6 +42,10 @@
         "message": {
           "type": "integer",
           "minimum": 0
+        },
+        "missedCall": {
+          "type": "integer",
+          "minimum": 0
         }
       },
       "description": "Unseen entries per type (§10.1). `message` MAY be omitted (read as 0)."

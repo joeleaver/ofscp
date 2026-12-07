@@ -1,0 +1,9 @@
+{
+  "id": "cli_907",
+  "type": "call.update",
+  "data": {
+    "call": "call_7f3a",
+    "deafened": true,
+    "muted": false
+  }
+}

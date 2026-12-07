@@ -1,0 +1,10 @@
+{
+  "id": "cli_900",
+  "type": "call.join",
+  "data": {
+    "groupId": "grp_1",
+    "channelId": "chn_voice",
+    "muted": false,
+    "camera": false
+  }
+}

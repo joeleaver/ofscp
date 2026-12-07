@@ -1,11 +1,37 @@
 {
   "id": "evt_500",
   "type": "call.started",
-  "ts": "2026-01-01T12:20:00Z",
+  "ts": "2026-12-07T16:02:00Z",
   "data": {
-    "groupId": "grp_1",
-    "channelId": "chn_voice",
-    "startedBy": "jane@a.com",
-    "startedAt": "2026-01-01T12:20:00Z"
+    "call": {
+      "id": "call_7f3a",
+      "kind": "channel",
+      "groupId": "grp_1",
+      "channelId": "chn_voice",
+      "state": "active",
+      "topology": "mesh",
+      "video": false,
+      "startedBy": "jane@a.com",
+      "startedAt": "2026-12-07T16:02:00Z",
+      "limits": {
+        "maxParticipants": 8,
+        "maxVideoTracks": 4
+      },
+      "participants": [
+        {
+          "session": "cps_19",
+          "user": "jane@a.com",
+          "role": "participant",
+          "joinedAt": "2026-12-07T16:02:00Z",
+          "muted": false,
+          "deafened": false,
+          "camera": true,
+          "screen": false,
+          "serverMuted": false,
+          "serverDeafened": false
+        }
+      ],
+      "metadata": []
+    }
   }
 }

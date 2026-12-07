@@ -1,0 +1,111 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/ofscp/schemas/v0.1/ws/call-join.json",
+  "title": "OFSCP WS call.join command (v0.1)",
+  "description": "Join a channel call (starting it if there is none) or a direct call (ringing the callee if there is none) (§9.3, §9.7). The target is { groupId, channelId } or { dmId, to? }, never both.",
+  "allOf": [
+    {
+      "$ref": "./command-envelope.json"
+    },
+    {
+      "type": "object",
+      "required": [
+        "type",
+        "data"
+      ],
+      "properties": {
+        "type": {
+          "const": "call.join"
+        },
+        "data": {
+          "type": "object",
+          "additionalProperties": true,
+          "required": [],
+          "properties": {
+            "groupId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "channelId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "dmId": {
+              "$ref": "../defs/common.json#/$defs/DmId"
+            },
+            "to": {
+              "$ref": "../defs/identity.json#/$defs/UserRef"
+            },
+            "muted": {
+              "type": "boolean"
+            },
+            "deafened": {
+              "type": "boolean"
+            },
+            "camera": {
+              "type": "boolean"
+            },
+            "video": {
+              "type": "boolean"
+            },
+            "resume": {
+              "$ref": "../defs/calls.json#/$defs/SessionId"
+            }
+          },
+          "oneOf": [
+            {
+              "required": [
+                "groupId",
+                "channelId"
+              ],
+              "not": {
+                "required": [
+                  "dmId"
+                ]
+              }
+            },
+            {
+              "required": [
+                "dmId"
+              ],
+              "not": {
+                "anyOf": [
+                  {
+                    "required": [
+                      "groupId"
+                    ]
+                  },
+                  {
+                    "required": [
+                      "channelId"
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "if": {
+            "properties": {
+              "deafened": {
+                "const": true
+              }
+            },
+            "required": [
+              "deafened"
+            ]
+          },
+          "then": {
+            "properties": {
+              "muted": {
+                "const": true
+              }
+            },
+            "required": [
+              "muted"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}
