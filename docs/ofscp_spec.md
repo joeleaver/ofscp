@@ -2759,7 +2759,7 @@ The target is `{ groupId, channelId }` for a channel call, or `{ dmId, to? }` fo
 1. `data` does not match `WsCallJoin`, or names both a channel and a `dmId`: `bad_request`.
 2. The target does not exist or the actor cannot read it (a channel failing §11.3, or, for a `dmId`, an actor who is not a participant of the call as §9.7 *Who is a participant* defines it): `not_found`. A channel that is not of type `call`: `bad_request`.
 3. The actor lacks `call:join` in the channel (§9.6): `forbidden`.
-4. The call is at its `limits.maxParticipants`, or for a channel call at its `callLimit` (§9.6, which actors with `call:move` may exceed): `call_full` (`409`). The count leaves out the joining actor's own current participation in that call, and the participation a `resume` names, so a participant switching devices or reconnecting is never refused as full.
+4. The call is at its `limits.maxParticipants`, or for a channel call at its `callLimit` (§9.6, which actors with `call:move` may exceed): `call_full` (`409`). The count leaves out the joining actor's own participation in that call, active or suspended (and only that: a `resume` naming another actor's session changes nothing), so a participant switching devices or reconnecting is never refused as full.
 5. Rate limits (§9.9): `too_many_requests`.
 
 **One call at a time.** An actor is in at most one call per host. A `call.join` (without a usable `resume`) from an actor who is already a participant of a call on this host, through this connection or another, ends that participation with `reason: "switched"`, then proceeds:
