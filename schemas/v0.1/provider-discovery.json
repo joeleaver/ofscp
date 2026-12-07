@@ -49,11 +49,7 @@
             },
             "registration": {
               "type": "string",
-              "enum": [
-                "open",
-                "invite",
-                "closed"
-              ],
+              "enum": ["open", "invite", "closed"],
               "description": "Who may register (§4.1.1). Absent means \"open\"."
             }
           },
@@ -164,13 +160,41 @@
           "properties": {
             "realtimeDelivery": {
               "type": "string",
-              "enum": [
-                "direct-ws",
-                "none"
-              ],
+              "enum": ["direct-ws", "none"],
               "description": "How this provider delivers real-time channel events to remote members. `direct-ws`: remote members open a WebSocket directly to this provider's wss://{domain}/api/ws and authenticate via the §7.1 signed handshake (§8.5). `none`: no cross-provider real-time delivery."
             }
           }
+        },
+        "calls": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Present when this provider hosts calls (§9.1). At least one of mesh or sfu; ringSeconds is required when directCalls is true.",
+          "properties": {
+            "mesh": {
+              "type": "object",
+              "additionalProperties": true,
+              "required": ["maxParticipants", "maxVideoTracks"],
+              "properties": {
+                "maxParticipants": { "type": "integer", "minimum": 2 },
+                "maxVideoTracks": { "type": "integer", "minimum": 0 }
+              }
+            },
+            "sfu": {
+              "type": "object",
+              "additionalProperties": true,
+              "required": ["maxParticipants", "maxVideoTracks"],
+              "properties": {
+                "maxParticipants": { "type": "integer", "minimum": 2 },
+                "maxVideoTracks": { "type": "integer", "minimum": 0 },
+                "simulcast": { "type": "boolean" }
+              }
+            },
+            "directCalls": { "type": "boolean" },
+            "ringSeconds": { "type": "integer", "minimum": 1 }
+          },
+          "anyOf": [{ "required": ["mesh"] }, { "required": ["sfu"] }],
+          "if": { "properties": { "directCalls": { "const": true } }, "required": ["directCalls"] },
+          "then": { "required": ["ringSeconds"] }
         },
         "discovery": {
           "type": "object",
@@ -185,86 +209,6 @@
               "type": "boolean",
               "description": "Whether GET /api/discover offers a compiled discovery feed (§11.2)."
             }
-          }
-        },
-        "calls": {
-          "type": "object",
-          "additionalProperties": true,
-          "description": "Present when this provider hosts calls (§9.1). At least one of mesh or sfu.",
-          "properties": {
-            "mesh": {
-              "type": "object",
-              "additionalProperties": true,
-              "required": [
-                "maxParticipants",
-                "maxVideoTracks"
-              ],
-              "properties": {
-                "maxParticipants": {
-                  "type": "integer",
-                  "minimum": 1
-                },
-                "maxVideoTracks": {
-                  "type": "integer",
-                  "minimum": 0
-                }
-              }
-            },
-            "sfu": {
-              "type": "object",
-              "additionalProperties": true,
-              "required": [
-                "maxParticipants",
-                "maxVideoTracks"
-              ],
-              "properties": {
-                "maxParticipants": {
-                  "type": "integer",
-                  "minimum": 1
-                },
-                "maxVideoTracks": {
-                  "type": "integer",
-                  "minimum": 0
-                },
-                "simulcast": {
-                  "type": "boolean"
-                }
-              }
-            },
-            "directCalls": {
-              "type": "boolean"
-            },
-            "ringSeconds": {
-              "type": "integer",
-              "minimum": 1
-            }
-          },
-          "anyOf": [
-            {
-              "required": [
-                "mesh"
-              ]
-            },
-            {
-              "required": [
-                "sfu"
-              ]
-            }
-          ],
-          "if": {
-            "properties": {
-              "directCalls": {
-                "const": true
-              }
-            },
-            "required": [
-              "directCalls"
-            ]
-          },
-          "then": {
-            "required": [
-              "ringSeconds"
-            ]
           }
         }
       }

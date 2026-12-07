@@ -102,7 +102,7 @@
       "properties": {
         "maxParticipants": {
           "type": "integer",
-          "minimum": 1
+          "minimum": 2
         },
         "maxVideoTracks": {
           "type": "integer",
@@ -424,7 +424,7 @@
     "ParticipantLeftReason": {
       "type": "string",
       "minLength": 1,
-      "description": "`left`, `disconnected`, `switched`, `removed`, `moved` or `access` (§9.8). Unknown values MUST be tolerated (§2.3)."
+      "description": "`left`, `disconnected`, `switched`, `removed`, `moved`, `access` or `ended` (§9.8). Unknown values MUST be tolerated (§2.3)."
     }
   }
 }

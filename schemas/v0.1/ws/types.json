@@ -6,28 +6,7 @@
   "$defs": {
     "WsCommandType": {
       "type": "string",
-      "enum": [
-        "authenticate",
-        "subscribe",
-        "unsubscribe",
-        "message.create",
-        "message.update",
-        "message.delete",
-        "reaction.add",
-        "reaction.remove",
-        "typing.start",
-        "typing.stop",
-        "presence.subscribe",
-        "presence.unsubscribe",
-        "presence.set",
-        "ping",
-        "pong",
-        "call.join",
-        "call.leave",
-        "call.update",
-        "call.signal",
-        "call.decline"
-      ]
+      "enum": ["authenticate", "subscribe", "unsubscribe", "message.create", "message.update", "message.delete", "reaction.add", "reaction.remove", "typing.start", "typing.stop", "presence.subscribe", "presence.unsubscribe", "presence.set", "call.join", "call.leave", "call.update", "call.signal", "call.decline", "ping", "pong"]
     },
     "WsEventType": {
       "type": "string",
@@ -84,6 +63,11 @@
         "presence.subscribe",
         "presence.unsubscribe",
         "presence.set",
+        "call.join",
+        "call.leave",
+        "call.update",
+        "call.signal",
+        "call.decline",
         "ping",
         "pong",
         "auth.challenge",
@@ -110,11 +94,6 @@
         "call.started",
         "call.ended",
         "call.participant",
-        "call.join",
-        "call.leave",
-        "call.update",
-        "call.signal",
-        "call.decline",
         "call.joined",
         "call.left",
         "call.updated",
