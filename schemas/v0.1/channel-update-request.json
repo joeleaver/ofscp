@@ -11,7 +11,7 @@
     "topic": { "type": "string" },
     "tags": { "type": "array", "items": { "type": "string" } },
     "permissions": { "$ref": "./defs/groups.json#/$defs/ChannelPermissions" },
-    "callLimit": { "type": ["integer", "null"], "minimum": 1, "description": "Call channels only (§9.6); null removes the limit." },
+    "callLimit": { "type": ["integer", "null"], "minimum": 1, "description": "Call channels only (§9.6); null removes the limit. On a text channel the member is refused with 400 whatever its value, null included (§5.5): the schema cannot see the channel's type, so the provider checks it against the stored channel." },
     "metadata": { "$ref": "./defs/objects.json#/$defs/MetadataList" }
   }
 }
