@@ -163,6 +163,11 @@ Content-Type: application/json
     "discovery": {
       "sharesKnownProviders": true,
       "discoverFeed": true
+    },
+    "calls": {
+      "mesh": { "maxParticipants": 8, "maxVideoTracks": 4 },
+      "directCalls": true,
+      "ringSeconds": 45
     }
   }
 }
@@ -669,7 +674,7 @@ A **Group** is the canonical container object. Channels are **not** embedded in 
 ```
 
 * `type` is one of `text` or `call`. `type` is immutable after creation.
-* A `call`-type channel **MAY** include a lightweight `call` summary (`{ "active": false, "participants": [] }`) for convenience (e.g. rendering channel lists). It is a **derived, read-time projection** of the authoritative call state (§9.1) and **MUST** reflect it — not an independently-stored or separately-mutable field. Full signaling state is defined in §9.
+* A `call`-type channel **MUST** carry a `call` summary (`{ "state": "inactive" }`, or the active call's id, start and participants with their mute, deafen, camera and screen flags) for rendering channel lists and sidebars. It is a **derived, read-time projection** of the call (§9.2), not an independently stored or separately mutable field (§9.6). A `call` channel **MAY** also carry `callLimit`, the most participants its call may hold (§9.6).
 
 #### 5.2.1. Per-channel permissions
 
@@ -702,6 +707,7 @@ A channel **MAY** carry an optional `permissions` object that refines the group'
 * **`view`.** When present, `view` **narrows** read access (list messages, subscribe, receive fan-out) to the listed roles: an actor must still pass the group and channel `tier` (§11.3), **and** hold a listed role. Only members hold roles, so a present `view` makes the channel members-only even under a `public` tier; the `owner` always passes. This lets, for example, a `public`-tier group restrict an individual channel to admins. When absent, channel read access follows `tier`. An actor who cannot read a channel (§11.3) cannot post in it either: a create there **MUST** be answered `404`, as for a channel that does not exist, never `403` (§7.1, §11.3).
 * **`post:<type>`.** Gates creation of a message of that `type` (§5.3) in the channel. A create (the `message.create` command or `POST …/messages`, §7.1) whose `type` the actor is not permitted to post **MUST** be rejected with `403`; a create without `type` is a `message`.
 * **`react`.** Gates adding reactions (§7) in the channel.
+* **Call actions** — `call:join`, `call:mute`, `call:deafen`, `call:remove`, `call:move` and `call:end` — are grant actions of a `call` channel, defined in §9.6. When the channel omits one, it falls back to the same action in the group's `permissions`, and then to its default there: `call:join` to read access, the others to the group's `moderate` action.
 * **`replyOnly`** is a **restriction**, not a grant. An actor is *reply-restricted* when their role **is listed** in `replyOnly` — **except `owner`, who is never reply-restricted**. A reply-restricted actor may post **only** a reply: a message whose `reference` (§5.3) has `type` `"reply"` and names an existing message in the same channel. A create without a `reference` (a top-level post) **MUST** be rejected with `403`; a create whose `reference` is not such a reply is rejected with `400` (§7.1), so it is never accepted either. (Example: `"replyOnly": ["member", "guest"]` restricts `member` and `guest`.)
 * **`replyOnlyTo`**, when present, further constrains a reply-restricted actor: the `type` of the existing parent message that the valid reply names **MUST** be one of the listed types, otherwise the post is rejected with `403`. This expresses rules such as "guests may only reply to memos or articles".
 * Permission checks are applied **after** the ordered signature checks of §4.5 and do not alter them.
@@ -994,7 +1000,7 @@ Creates a channel in the group.
 { "name": "general", "type": "text", "tier": "public", "topic": "General discussion", "tags": ["announcements"] }
 ```
 
-`type` is **REQUIRED** and immutable; all other fields are optional and providers **SHOULD** apply sensible defaults (RECOMMENDED: `tier: "private"`). **Response (`201 Created`):** the created `Channel`.
+`type` is **REQUIRED** and immutable; all other fields are optional and providers **SHOULD** apply sensible defaults (RECOMMENDED: `tier: "private"`). A `call` channel **MAY** be created with `callLimit`, a positive integer (§9.6); a `callLimit` on a `text` channel, or one that is not a positive integer, is **`400`**. **Response (`201 Created`):** the created `Channel`.
 
 #### GET /api/groups/{groupId}/channels/{channelId}
 
@@ -1002,13 +1008,13 @@ Fetches a single channel. **Authorization:** effective read access (§11.3); an 
 
 #### PATCH /api/groups/{groupId}/channels/{channelId}
 
-Partially updates a channel (name, tier, topic, tags, metadata). `type` cannot be changed.
+Partially updates a channel (name, tier, topic, tags, permissions, metadata, and a `call` channel's `callLimit`, §9.6, which `null` removes). `type` cannot be changed. A `callLimit` on a `text` channel, or one that is neither a positive integer nor `null`, is **`400`**.
 
 **Authorization:** group `manage` role. **Response (`200 OK`):** the updated `Channel`. **Errors:** `403` (caller can read the channel but lacks `manage`), `404` (no such group or channel, or the caller cannot read the channel, §11.3). A `manage` holder whose role a channel's `view` list leaves out cannot read that channel, so it gets `404` here; only a role listed in `view`, or the `owner`, can change that channel's `permissions`.
 
 #### DELETE /api/groups/{groupId}/channels/{channelId}
 
-Deletes a channel.
+Deletes a channel. Deleting a `call` channel ends its call (`call.ended`, `reason: "ended"`, §9.8).
 
 **Authorization:** group `manage` role. **Response:** `204 No Content`. **Errors:** `403` (caller can read the channel but lacks `manage`), `404` (no such group or channel, or the caller cannot read the channel, §11.3).
 
@@ -1718,6 +1724,11 @@ The standard `type` strings are the following; a `type` not listed here is handl
 | `presence.subscribe` | Subscribe to presence updates for a set of users (§7.5). | `WsPresenceSubscribe` |
 | `presence.unsubscribe` | Unsubscribe from presence updates for a set of users (§7.5). | `WsPresenceUnsubscribe` |
 | `presence.set` | Set your own presence (availability/status); equivalent to `PUT /api/me/presence` (§7.5). | `WsPresenceSet` |
+| `call.join` | Join a call, starting a channel's call or ringing a direct call when there is none (§9.3, §9.7). | `WsCallJoin` |
+| `call.leave` | Leave the call this connection is in (§9.3). | `WsCallLeave` |
+| `call.update` | Change your own mute, deafen, camera and screen-share state (§9.5). | `WsCallUpdate` |
+| `call.signal` | Send one SDP description or ICE candidate to one peer, or to the host's forwarding unit (§9.4). | `WsCallSignal` |
+| `call.decline` | Decline a direct call that is ringing you (§9.7). | `WsCallDecline` |
 | `ping` | Liveness heartbeat; peer **MUST** reply `pong`. Either party may send. | `WsPing` |
 | `pong` | Reply to a `ping` (echoes its `id` in `correlationId`). | `WsPong` |
 
@@ -1744,9 +1755,16 @@ The standard `type` strings are the following; a `type` not listed here is handl
 | `groups.updated` | The user's group list changed: a membership pointer or a membership on this provider (§5.7, *My groups*). | `WsGroupsUpdated` |
 | `notification.created` | A new entry in the user's notification feed (§10.1). | `WsNotificationCreated` |
 | `read.updated` | The user's read markers advanced on another of their devices (§7.7). | `WsReadUpdated` |
-| `call.started` | A call became active in a subscribed channel. | `WsCallStarted` |
-| `call.ended` | A call ended in a subscribed channel. | `WsCallEnded` |
-| `call.participant` | A participant joined or left the call. | `WsCallParticipant` |
+| `call.joined` | Acknowledgement of `call.join`: the call session (§9.3). | `WsCallJoined` |
+| `call.left` | Acknowledgement of `call.leave` (§9.3). | `WsCallLeft` |
+| `call.updated` | Acknowledgement of `call.update`: your participant state (§9.5). | `WsCallUpdated` |
+| `call.declined` | Acknowledgement of `call.decline` (§9.7). | `WsCallDeclined` |
+| `call.signal` | An SDP description or ICE candidate from one peer, or from the host's forwarding unit, to this connection alone (§9.4). | `WsCallSignalEvent` |
+| `call.moved` | A moderator moved this connection's participation to another channel's call: the new call session (§9.6). | `WsCallMoved` |
+| `call.started` | A call was created: in a subscribed channel, or a direct call of yours (§9.8). | `WsCallStarted` |
+| `call.ended` | A call ended, with its reason (§9.8). | `WsCallEnded` |
+| `call.participant` | A participant joined, changed its state, or left (§9.8). | `WsCallParticipant` |
+| `call.ring` | A direct call is ringing you (§9.7). | `WsCallRing` |
 | `ping` | Liveness heartbeat; peer **MUST** reply `pong`. Either party may send. | `WsPing` |
 | `pong` | Reply to a `ping` (echoes its `id` in `correlationId`). | `WsPong` |
 | `error` | Request-scoped error response. | `WsError` |
@@ -2201,6 +2219,8 @@ Example:
 | 403 | `invite_required` | Registration needs a valid account invite, and none was supplied or the one supplied is not usable (§4.1.1) |
 | 404 | `not_found` | No such resource, or not visible to the caller |
 | 409 | `conflict` | The request conflicts with current state (e.g. a single-use invite already used) |
+| 409 | `call_full` | A `call.join` or move would take a call past its participant limit (§9.3, §9.6) |
+| 409 | `video_limit` | A `call.update` would take a call past its video-track limit (§9.5) |
 | 409 | `subscription_limit` | A `subscribe` would exceed the per-connection subscription cap, or lists more channels than the cap (§7.1); waiting does not help: unsubscribe from something, or send a shorter list |
 | 413 | `payload_too_large` | The request or upload exceeds the provider's size limit |
 | 429 | `too_many_requests` | Rate limited, including a replay-store quota (§4.5); honour `Retry-After` when present |
@@ -2643,55 +2663,245 @@ A provider grows its own list by scraping peers' `GET /api/providers`, seeded fr
 
 ## 9. Real-time Calls
 
-### 9.1. Call channel state
+A **call** is a live voice and video session. It lives either in a `call`-type channel (a **channel call**, §9.6), which anyone who may join can drop into and out of like a voice room, or in a direct-message conversation (a **direct call**, §9.7), which rings the other participant. Both kinds share the call object, the joining rules, signalling and participant state below.
+
+### 9.1. The host and its capabilities
+
+Every call has exactly one **host**: the provider that holds the call's authoritative state, decides who is in it, relays its signalling, issues its ICE servers and, in the `sfu` topology (§9.4), forwards its media. A channel call's host is the channel's home provider. A direct call's host is the home provider of the participant being rung (§9.7).
+
+Clients talk to the host over its WebSocket (§7.1), and read call state over REST. A participant on another provider connects its WebSocket straight to the host, as for channel delivery (§8.5, steps 2–3); the federation policy of §8 and the guest rule of §8.5 apply to that connection. There is no relay of calls between providers.
+
+**Capability discovery.** A provider that hosts calls **MUST** advertise `capabilities.calls` in its discovery document (§3.1). A provider without it hosts no calls: it **MUST** refuse to create a `call` channel (`400`), every call command sent to it is answered as an unsupported standard command (§7.1, *WebSocket message types*), and its call REST routes answer `404`.
 
 ```json
-{
-  "channel": "chn_voice",
-  "call": {
-    "state": "inactive",
-    "participants": [
-      {
-        "user": "jane@a.com",
-        "role": "host",
-        "media": {
-          "audio": "opus",
-          "video": "vp9"
-        }
-      }
-    ],
-    "metadata": []
-  }
+"calls": {
+  "mesh": { "maxParticipants": 8, "maxVideoTracks": 4 },
+  "sfu": { "maxParticipants": 50, "maxVideoTracks": 25, "simulcast": true },
+  "directCalls": true,
+  "ringSeconds": 45
 }
 ```
 
-### 9.2. Control APIs (Signaling)
+* `mesh` and `sfu` say which topologies (§9.4) the provider may give a call. At least one **MUST** be present. Each carries the hard caps the provider enforces for a call in that topology: `maxParticipants` (the most participants at once) and `maxVideoTracks` (the most video tracks, cameras and screen shares together, being sent at once, §9.5). In `mesh`, every participant uploads every track once per peer, so a provider **SHOULD NOT** advertise a `maxParticipants` above **8** or a `maxVideoTracks` above **4**.
+* `sfu.simulcast` is `true` when the forwarding unit accepts simulcast (§9.4). Absent means `false`.
+* `directCalls` is `true` when the provider hosts direct calls (§9.7). Absent means `false`; such a provider answers a direct-call `call.join` with `error` `not_found`, as for a DM it does not hold.
+* `ringSeconds` is how long a direct call rings before it is missed (§9.7). It **MUST** be present when `directCalls` is `true`. RECOMMENDED **45**.
 
-These endpoints act as the signaling plane. Payloads are ephemeral and not persisted in the channel timeline.
+### 9.2. The call object
 
-* `POST /api/groups/{groupId}/channels/{channelId}/call/offer` – client submits WebRTC offer SDP.
-* `POST /api/groups/{groupId}/channels/{channelId}/call/answer` – provider validates and relays to other participants.
-* `POST /api/groups/{groupId}/channels/{channelId}/call/ice` – trickle ICE exchange.
-* Providers **MUST** ensure only one `active` session per call channel; attempts to start another result in **409**.
+The host keeps one `Call` per call (`call.json`):
 
-Consumers exchange media peer-to-peer; providers act as signaling coordinators only.
+```json
+{
+  "id": "call_7f3a",
+  "kind": "channel",
+  "groupId": "grp_1",
+  "channelId": "chn_voice",
+  "state": "active",
+  "topology": "mesh",
+  "video": true,
+  "startedBy": "jane@a.com",
+  "startedAt": "2026-12-07T16:02:00Z",
+  "limits": { "maxParticipants": 8, "maxVideoTracks": 4 },
+  "participants": [
+    {
+      "session": "cps_19",
+      "user": "jane@a.com",
+      "role": "participant",
+      "joinedAt": "2026-12-07T16:02:00Z",
+      "muted": false,
+      "deafened": false,
+      "camera": true,
+      "screen": false,
+      "serverMuted": false,
+      "serverDeafened": false
+    }
+  ],
+  "metadata": []
+}
+```
 
-### 9.3. Call lifecycle
+* `id` is the host's local id for this call (§2.2). A call that ends is gone: a channel's next call, or a conversation's next direct call, gets a new `id`.
+* `kind` is `channel` (with `groupId` and `channelId`) or `direct` (with `dmId`, §7.4).
+* `state` is `ringing` (a direct call no one has answered yet, §9.7) or `active`. A call that ends no longer exists, so the reads below answer for a channel with no call as `{ "state": "inactive" }` (below).
+* `topology` is `mesh` or `sfu` (§9.4). The host chooses it when the call starts, from the topologies it advertises, and it **MUST NOT** change for the life of the call.
+* `video` is `true` when the call was started as a video call. It is a hint for how clients present a ring (§9.7); any participant may still turn a camera on in any call.
+* `limits` are the caps that apply to this call: the topology's caps from §9.1, and for a channel call a lower `maxParticipants` when the channel's `callLimit` (§9.6) is lower.
+* `participants` lists everyone in the call, in `joinedAt` order. A `ringing` direct call lists only the caller. The participant fields are defined in §9.5. `role` is `participant` in a channel call, and `caller` or `callee` in a direct call. Call roles carry no powers: who may moderate a channel call is decided by the group's permissions (§9.6).
 
-Call control uses REST endpoints (consistent with the signaling plane above); the resulting state changes fan out as events over the channel's WebSocket subscription (§7.1).
+The `participants` of a channel call, and of a direct call, are visible to whoever may read that call (below). The participants' SDP and ICE candidates are never part of the call object.
 
-* `POST /api/groups/{groupId}/channels/{channelId}/call/start` — start a call in a `call`-type channel. **`409`** if one is already `active` (§9.2). **Response (`201 Created`):** a **call session** `{ channel, call, iceServers }`.
-* `POST …/call/join` — join the active call. **Response (`200 OK`):** the call session (current `call` state + `iceServers`). Emits `call.participant` (`state: "joined"`).
-* `POST …/call/leave` — leave. **Response:** `204 No Content`. Emits `call.participant` (`state: "left"`).
-* `POST …/call/end` — end the call. **Authorization:** the call `host` or a member with the `moderate` role. **Response:** `204 No Content`. Emits `call.ended`.
+**Reading a call.** A call's snapshot is read with:
 
-When a call transitions to `active`, the provider emits `call.started` to channel subscribers. (`call.started` is also the notification event referenced in §10.)
+* `GET /api/groups/{groupId}/channels/{channelId}/call` — a channel call. Readable by any actor who can read the channel (§11.3), as an anonymous-reader route like the channel's history (§4.5). A channel the caller cannot read, and a channel that is not of type `call`, answer `404`. A `call` channel with no call answers **`200 OK`** with `{ "state": "inactive" }`.
+* `GET /api/dms/{dmId}/call` — the conversation's direct call on this provider. Signed; participants only. A non-participant, or a conversation with no call on this provider, answers `404` (§7.4, *Non-participants answer as unknown*).
 
-**ICE servers.** `start` and `join` responses **MUST** include an `iceServers` array (W3C `RTCIceServer` shape: `{ urls, username?, credential? }`) so clients can traverse NAT. Providers **SHOULD** supply TURN credentials scoped and time-limited to the session.
+**Call events have no cursor.** The call events of §9.8 are not timeline events: they carry no `cursor`, resume (§7.1) never replays them, and one missed while a connection was down is gone. A client **MUST** re-read the snapshot of every call it shows (each channel call it displays, and the call it is in) after it connects or reconnects, and after a `subscribe` that was answered with `truncated` (§7.1), before relying on what it held. A client in a call that loses its connection rejoins as in §9.3 (*Reconnecting*), whose acknowledgement carries the snapshot.
 
-**Disconnect cleanup.** A participant's call membership is tied to their liveness. Providers **SHOULD** auto-`leave` a participant (emitting `call.participant` `state: "left"`) when that participant's WebSocket connection drops or its heartbeat (§7.1) times out, so a crashed client does not linger in the call. When the last participant leaves, the call returns to `inactive` and `call.ended` is emitted.
+### 9.3. Joining and leaving
 
-The corresponding WebSocket events are `call.started`, `call.ended`, and `call.participant` (§7.1 event table).
+Participation is bound to the **WebSocket connection** that joined: signalling for a participant is delivered to that connection alone, and the participation ends when the connection does (below). Joining and leaving are therefore WebSocket commands, sent on a connection to the host.
+
+**`call.join`** (`WsCallJoin`):
+
+```json
+{ "id": "cli_900", "type": "call.join", "data": { "groupId": "grp_1", "channelId": "chn_voice", "muted": false, "camera": false } }
+```
+
+The target is `{ groupId, channelId }` for a channel call, or `{ dmId, to? }` for a direct call (§9.7). `muted`, `deafened` and `camera` are the joiner's initial self state (§9.5), each `false` when absent; a join with `deafened: true` and without `muted: true` does not match `WsCallJoin` and is refused at step 1 below, since a deafened participant is also muted; `video` (a direct call's ring hint, §9.2) is read only when the join starts a call. `resume` is in *Reconnecting*, below.
+
+* Joining a `call` channel with no call **starts** one: the host creates the call, `active`, with the joiner as its first participant and `startedBy`, and emits `call.started`, whose snapshot already lists the joiner (no `call.participant` `joined` is emitted for it). Joining a channel that has a call adds the joiner to it. There is no separate *start*: whoever joins first starts the call, and two concurrent first joins end up in one call.
+* The host answers with a **`call.joined`** acknowledgement (`WsCallJoined`, `correlationId` = the command's `id`) carrying the **call session**: `{ call, session, iceServers }` (`call-session.json`), where `call` is the snapshot including the joiner, and `session` is the joiner's participant session id.
+* When the joiner joined an existing call, the host then emits `call.participant` with `state: "joined"` (§9.8). It **MUST** emit that event to the other participants' connections before it relays any `call.signal` from the new session, so that no peer receives an offer from a session it does not yet know.
+
+**Refusals.** The host checks a `call.join` in this order and answers the first failure with an `error` (`correlationId` = the command's `id`), changing nothing:
+
+1. `data` does not match `WsCallJoin`, or names both a channel and a `dmId`: `bad_request`.
+2. The target does not exist or the actor cannot read it (a channel failing §11.3, or, for a `dmId`, an actor who is not a participant of the call as §9.7 *Who is a participant* defines it): `not_found`. A channel that is not of type `call`: `bad_request`.
+3. The actor lacks `call:join` in the channel (§9.6): `forbidden`.
+4. The call is at its `limits.maxParticipants`, or for a channel call at its `callLimit` (§9.6, which actors with `call:move` may exceed): `call_full` (`409`). The count leaves out the joining actor's own participation in that call, active or suspended (and only that: a `resume` naming another actor's session changes nothing), so a participant switching devices or reconnecting is never refused as full.
+5. Rate limits (§9.9): `too_many_requests`.
+
+**One call at a time.** An actor is in at most one call per host. A `call.join` (without a usable `resume`) from an actor who is already a participant of a call on this host, through this connection or another, ends that participation with `reason: "switched"`, then proceeds:
+
+* **Another call.** The old participation ends as if the actor had sent `call.leave`, which may end the old call (§9.3, below), and the join proceeds as a new one.
+* **The same call** (a participant moving to another device, or re-joining from the same one). The host swaps the participation in one step: it emits `call.participant` `left` (`switched`) for the old session and `joined` for a new `session` bound to the joining connection, keeping the participant's `role`, `muted`, `deafened`, `serverMuted` and `serverDeafened` (`camera` and `screen` start as the join asks, counted against the video cap without the old session's flags). The call does not end, and a `ringing` direct call keeps ringing. The rules on the last participant leaving, and on a participant leaving a direct call, do not apply to this swap.
+
+A connection that is no longer a participant gets no further signalling for the old session.
+
+**`call.leave`** (`WsCallLeave`, `{ "call": "<call id>" }`) ends the sender's participation. The host answers with a `call.left` acknowledgement (`WsCallLeft`, `correlationId` = the command's `id`) and emits `call.participant` `left` with `reason: "left"`. A `call.leave` for a call the connection is not in answers `not_found`.
+
+**Disconnects.** When the connection a participation is bound to closes, or its heartbeat times out (§7.1), the participation is **suspended**. The host **MUST** end a suspended participation (`call.participant` `left`, `reason: "disconnected"`) once it has been suspended for a grace period of the host's choosing, at most **30** seconds (RECOMMENDED **15**), unless it was resumed. A suspended participant stays in `participants` meanwhile, and the host forwards no signalling to it.
+
+**Reconnecting.** A client whose connection dropped while it was in a call reconnects, authenticates, and sends `call.join` for the same target with `resume` set to its old `session`. If that participation is suspended, or still bound to a connection of the same actor, the host binds it to the new connection, keeps its `session`, `joinedAt` and state, answers `call.joined`, and emits `call.participant` `updated`. In `mesh` the rejoiner then restarts ICE towards each other participant (an `offer` with ICE restart, §9.4), keeping its peer connections where it still has them; in `sfu` it restarts ICE towards the host or, having lost its peer connection, makes a new initial offer. A rejoiner that has lost its peer connections (an application restart, say) sends fresh initial offers instead, and a peer that receives an initial offer from a session with which it still holds a peer connection **MUST** replace that connection with a new one. A `resume` naming a session that has ended, or that belongs to another actor or call, is ignored: the join proceeds as a new one.
+
+**When the last participant leaves** a channel call, or either participant leaves an `active` direct call, the call ends (§9.8, `call.ended`).
+
+**Losing access.** When a participant can no longer read the call's channel (§7.1, *Losing access*), or lacks `call:join` after a permission change, the host **MUST** end its participation, with `reason: "access"`.
+
+### 9.4. Topology and signalling
+
+The host relays WebRTC signalling (RFC 8829 JSEP: SDP descriptions and trickled ICE candidates) between a call's peers. In **`mesh`**, a peer is another participant, and each pair of participants keeps one `RTCPeerConnection`, sending its media straight to the other. In **`sfu`**, the only peer is the host: each participant keeps one peer connection with the host's forwarding unit, sends its media once, and receives the other participants' media over that same connection. A provider that offers both may choose per call (for example `sfu` for a large channel, `mesh` for a direct call). Clients **MUST** support both.
+
+**`call.signal`** carries one signalling message. As a client command (`WsCallSignal`) it is addressed with `to`; the host delivers it as a `call.signal` event (`WsCallSignalEvent`) to that one participant's connection with `from` set, and to no one else. (Like `ping`, the type is the same in both directions.)
+
+```json
+{ "id": "cli_910", "type": "call.signal", "data": { "call": "call_7f3a", "to": "cps_19", "kind": "offer", "description": { "type": "offer", "sdp": "v=0\r\n…" }, "tracks": [ { "mid": "0", "source": "microphone" }, { "mid": "1", "source": "camera" } ] } }
+{ "id": "evt_911", "type": "call.signal", "ts": "2026-12-07T16:02:05Z", "data": { "call": "call_7f3a", "from": "cps_20", "fromUser": "bob@b.com", "kind": "offer", "description": { "type": "offer", "sdp": "v=0\r\n…" }, "tracks": [ { "mid": "0", "source": "microphone" }, { "mid": "1", "source": "camera" } ] } }
+{ "id": "cli_912", "type": "call.signal", "data": { "call": "call_7f3a", "to": "cps_19", "kind": "ice", "candidate": { "candidate": "candidate:1 1 udp 2122260223 192.0.2.7 54400 typ host", "sdpMid": "0", "sdpMLineIndex": 0 } } }
+```
+
+* `to` (command) and `from` (event) are participant `session` ids in `mesh`. In `sfu`, a client addresses the host as `"to": "sfu"`, and the host's own messages arrive with `"from": "sfu"`. `fromUser` is the actor behind `from` (absent when `from` is `"sfu"`).
+* `kind` is `offer` or `answer`, with `description` (`call-description.json`: `{ type, sdp }`, `type` equal to `kind`), or `ice`, with `candidate` (`call-ice.json`: the `RTCIceCandidateInit` shape), where a `candidate` whose `candidate` string is empty marks the end of candidates.
+* `tracks` labels the media sections the sender sends, by `mid`: `source` is `microphone`, `camera`, `screen` or `screenAudio`. A sender **MUST** include `tracks` with every `offer` and `answer`, listing every section it sends on. In `sfu`, the host's descriptions also label each forwarded section with the `session` of the participant it comes from, so a client knows whose camera or screen each received track is.
+* The host **MUST** check that the sender is a participant of `call`, bound to this connection, and that `to` is a participant of the same call other than the sender (or `"sfu"` in an `sfu` call, and only there); otherwise it answers `not_found` (or `bad_request` for a malformed message). It **MUST NOT** deliver a signal to a suspended participant (§9.3); such a signal is dropped, and the sender restarts negotiation when that peer resumes. The host does not otherwise read or change the SDP in `mesh`. A signal is not acknowledged on success.
+
+**Who offers (mesh).** A newcomer offers: after its `call.joined`, the joiner sends an initial `offer` to every participant in the snapshot other than itself, and every participant already in the call waits for the newcomer's offer (it learns of the newcomer from `call.participant` `joined`) and answers it. A participant never sends an initial offer to someone who joined after it. This keeps two peers from offering to each other at once on the first negotiation.
+
+**Renegotiation.** After the first negotiation either peer **MAY** send a new `offer` on the same pair at any time: to add or remove a track (turning a camera or a screen share on or off, §9.5) or to restart ICE. Collisions are resolved with the W3C *perfect negotiation* pattern: in each pair, the participant that joined **earlier** is *polite* (on a colliding offer it rolls back its own and answers the other's) and the later joiner is *impolite* (it ignores a colliding offer). A participant that resumed (§9.3) keeps its place. A client **SHOULD** switch devices with `RTCRtpSender.replaceTrack`, which needs no renegotiation.
+
+**SFU.** In an `sfu` call the client makes the initial `offer` to `"sfu"` after its `call.joined`, with the tracks it sends. The host answers, and renegotiates with its own `offer` whenever the set of tracks it forwards to that client changes (someone joins, leaves, or turns a camera or screen share on or off); in each such pair the client is *polite* and the host *impolite*. A client in an `sfu` call **MAY** send its camera and screen tracks as simulcast (RFC 8853 `rid`s) when the host advertises `sfu.simulcast`; the host chooses which layer to forward to whom. (Letting a receiver ask for a layer is future work, §13.)
+
+**ICE servers.** The `call.joined` session **MUST** include `iceServers` (W3C `RTCIceServer` shape: `{ urls, username?, credential? }`), so clients can traverse NAT. The host **SHOULD** supply TURN credentials scoped to the participant and the call and limited in time, and **SHOULD** offer TURN over TCP or TLS on port 443 as well as UDP, for networks that block UDP. In `sfu`, `iceServers` **MAY** be empty only when the host's own candidates include ICE-TCP or TLS on port 443, so that a client on a network that blocks UDP can still reach it.
+
+**Addresses.** In `mesh`, every participant learns every other participant's IP addresses from their ICE candidates. A client **MAY** restrict itself to relay candidates (`iceTransportPolicy: "relay"`) to hide its address, and a host **SHOULD** give `sfu`, where participants see only the host's addresses, to calls in channels that actors outside the group can join (§11.3).
+
+**Codecs.** Codecs are negotiated in the SDP. A client **MUST** offer Opus (RFC 7587) for audio, and **MUST** support VP8 (RFC 7741) for video, and **SHOULD** also support H.264 (RFC 6184, constrained baseline), so that any two clients share a video codec (RFC 7742). An `sfu` host forwards the codecs the participants negotiate and **MAY** restrict the set it accepts.
+
+### 9.5. Participant state
+
+Each participant carries its state in the call object (§9.2):
+
+* `muted` and `deafened` — set by the participant itself. A muted participant sends no audio. A deafened participant plays no audio and is also muted: a client that sets `deafened: true` **MUST** also set `muted: true`.
+* `camera` and `screen` — whether the participant is sending a camera track, and a screen-share track (with its optional `screenAudio`).
+* `serverMuted` and `serverDeafened` — set by a moderator for everyone (§9.6). A server-deafened participant is also treated as server-muted.
+* `session`, `user`, `role` and `joinedAt` — fixed for the participation.
+
+**Updating your own state.** A participant changes its own `muted`, `deafened`, `camera` and `screen` with **`call.update`** (`WsCallUpdate`, `{ "call": "call_7f3a", "muted": true }`; omitted fields are unchanged). The host answers with a `call.updated` acknowledgement (`WsCallUpdated`, the participant as it now stands, `correlationId` = the command's `id`), and when anything changed emits `call.participant` with `state: "updated"`. A participant **cannot** clear its own `serverMuted` or `serverDeafened`: they are not fields of `call.update`. A `call.update` that would leave the participant `deafened` but not `muted` (for example `{ "muted": false }` while deafened) is refused with `bad_request`, changing nothing; a client un-deafens and un-mutes in one command.
+
+**Video caps.** A `call.join` or a move (§9.6) never fails for the video cap: when the joiner's `camera`, or a moved participant's `camera` and `screen`, would take the call past `limits.maxVideoTracks`, the host admits it with those flags `false`, which the session's snapshot shows. Before sending a camera or screen track, a client **MUST** set `camera` or `screen` to `true` and receive the acknowledgement. The host **MUST** refuse a `call.update` that would take the number of `camera` and `screen` flags set across the call above `limits.maxVideoTracks` with `error` `video_limit` (`409`), changing nothing. In `sfu`, the host **MUST NOT** forward a camera or screen track from a participant whose matching flag is `false`.
+
+**Ended sessions.** In `mesh`, when a client sees `call.participant` `left` for a session, or a snapshot without it, it **MUST** close its peer connection with that session and stop playing its media, and it **MUST NOT** answer an offer from a session that is not a current participant. This is what makes a removal (§9.6) take effect in a mesh, where media does not pass through the host.
+
+**Enforcement.** In `sfu`, the host **MUST NOT** forward audio from a participant who is `muted`, `serverMuted` or `serverDeafened`, and **MUST NOT** forward any audio to a participant who is `serverDeafened` (deafening is about audio; video still flows). In `mesh` the host carries no media, so the state is advisory there: a client **MUST** stop sending audio while it is `muted`, `serverMuted` or `serverDeafened`, and **MUST NOT** play audio received from a participant who is `serverMuted` or `serverDeafened`, so a misbehaving client is still silenced for everyone else.
+
+**Left to clients.** Speaking indicators and push-to-talk are client-side and carry no protocol state. A client measures who is speaking from the audio it receives (and from its own microphone). Push-to-talk opens the microphone track while the key is held. It does not change `muted`, which is for a participant who means to stay silent; a client **SHOULD NOT** send `call.update` on every key press. Device choice, per-participant volume, noise suppression and echo cancellation are client matters too.
+
+### 9.6. Channel calls (voice channels)
+
+A `call`-type channel (§5.2) holds at most one call at a time, which starts when the first participant joins and ends when the last one leaves (§9.3). Its channel object always carries the `call` summary (below), and its call events reach the channel's subscribers (§9.8).
+
+**Who may join.** Joining is gated by the channel action **`call:join`** (§5.2.1). When the channel's `permissions` omit it, anyone who can read the channel (§11.3) may join, remote actors included, as for subscribing (§8.5).
+
+**User limit.** A `call` channel **MAY** carry `callLimit`, a positive integer: the most participants its call may hold. It is set at creation or by `PATCH` on the channel (§5.5) by the group's `manage` role, and removed with `"callLimit": null`. An actor who holds `call:move` in the channel may join past `callLimit`; nobody may join past the topology's `maxParticipants` (§9.1), which `limits.maxParticipants` reports when it is the lower of the two. Lowering `callLimit` removes no one.
+
+**The `call` summary.** The channel object of a `call` channel (in `GET …/channels` and `GET …/channels/{channelId}`, §5.5) **MUST** carry `call`: a **derived, read-time projection** of the call (§9.2), never an independently stored or separately mutable field. It is `{ "state": "inactive" }` when there is no call, and otherwise `{ "state": "active", "id", "startedAt", "participants": [ { "user", "muted", "deafened", "camera", "screen" } ] }`, enough for a sidebar to show who is in which room. The summary of a `text` channel is absent.
+
+**Moderation.** These host REST routes act on a participant (`{userRef}` is the participant's actor, §2.2) of the channel's current call. Each is gated by a channel action that, when the channel's `permissions` omit it, falls back to the group's **`moderate`** action, and each applies the **subset rule** (§5.7) against the target's role when the target is a member, as a kick does: the caller **MUST** hold every permission the target holds. The owner is never a target, and while the ownership is disputed neither is the user in the group's `owner` field nor a member with role `owner` (§5.7, *The group's owner*). All are signed; remote actors may hold these permissions as members.
+
+* `PATCH /api/groups/{groupId}/channels/{channelId}/call/participants/{userRef}` with `{ "serverMuted"?: bool, "serverDeafened"?: bool }` (`call-participant-update-request.json`) — mute or deafen the participant for everyone, or lift it. `serverMuted` needs **`call:mute`**, `serverDeafened` needs **`call:deafen`**. **Response (`200 OK`):** the participant. Emits `call.participant` `updated` with `by` set to the caller. The flags last for the participation: a participant who leaves and rejoins starts with both `false`.
+* `DELETE …/call/participants/{userRef}` — remove the participant from the call. Needs **`call:remove`**. **Response:** `204 No Content`. Ends the participation with `reason: "removed"` and `by`. It is not a ban: the actor may join again (banning is future work, §13).
+* `POST …/call/participants/{userRef}/move` with `{ "channelId": "<target>" }` (`call-move-request.json`) — move the participant to another `call` channel of the same group. Needs **`call:move`** in both channels. The target must exist and be of type `call` (`400` otherwise), the participant must be able to read it and hold `call:join` there (`403`), and it must have room under the topology's `maxParticipants` (`409` `call_full`; `callLimit` does not apply to a move). A suspended participant (§9.3) has no connection to move, and is refused with `409` `conflict`. **Response (`200 OK`):** the participant as it is in the target's call. The host ends the participation with `reason: "moved"`, `movedTo` (the target channel id) and `by`, adds the participant to the target channel's call (starting one if there is none) bound to the **same** connection with a new `session`, and sends that connection a **`call.moved`** event (`WsCallMoved`) carrying the new call session `{ call, session, iceServers }`. The client then leaves its old peer connections and negotiates in the new call as a newcomer (§9.4).
+* `POST …/call/end` — end the call for everyone. Needs the group's **`moderate`** action (or its channel override **`call:end`**). **Response:** `204 No Content`. Ends every participation and the call, with `reason: "ended"` and `endedBy`.
+
+Every route answers `404` for a channel the caller cannot read (§11.3), for a channel with no call, and for a `{userRef}` that is not a participant; `403` for a missing permission or a failed subset rule. The action names `call:join`, `call:mute`, `call:deafen`, `call:remove`, `call:move` and `call:end` are channel actions in the sense of §5.2.1: each may also be set in the group's `permissions`, which the channel inherits when it omits them.
+
+### 9.7. Direct calls (ringing)
+
+A direct call is a call in a two-party DM conversation (§7.4). It rings the other participant's devices until they accept or decline it, the caller cancels it, or it times out.
+
+**Who is a participant.** On a host that has a call under a `dmId`, the participants of that conversation, for every direct-call surface (`call.join`, `call.leave`, `call.decline`, `GET /api/dms/{dmId}/call`), are exactly that call's caller and callee, whether or not the host holds any message or pointer for the conversation: a caller on another provider who has never messaged the callee, and a callee with no conversation pointer yet, both reach the call here. With no call under the `dmId`, only the ring check below applies; the `GET` answers `404`.
+
+**The host.** A direct call is hosted by the **callee's home provider**: the provider that holds the callee's inbox for the conversation and to which the callee's devices are already connected. The caller resolves it as for sending a DM (§7.4, *Sending*). A caller on another provider connects its WebSocket there (§9.1).
+
+**Ringing.** The caller sends `call.join` with `{ "dmId": "dm_…", "to": "bob@b.com", "video": true }` to the host. If the conversation has no call on this host, the host first checks it as for a DM delivery (§7.4, *Sending*): the caller is the authenticated actor, `to` (which the caller **SHOULD** send) names a local user other than the caller, and `{dmId}` derives from `{caller, to}`, finding the local user as there when `to` is absent; a mismatch answers `not_found`. It then creates a call with `state: "ringing"`, the caller as `caller`, answers `call.joined`, and:
+
+* emits **`call.ring`** (`WsCallRing`, `{ call }`) to **every** authenticated connection of the callee on this provider, with no subscription needed, as for `dm.message` (§7.4, *Real-time*);
+* emits `call.ring` again to each connection of the callee that authenticates while the call is still ringing, so a device that reconnects mid-ring rings too;
+* sends a **ring push** (§10.3) to each of the callee's push subscriptions whose device key has no live authenticated WebSocket connection to the host (a device with a live connection gets `call.ring` instead). It is sent with `Urgency: high` and a `TTL` no longer than `ringSeconds`.
+
+If the conversation already has a call on this host, a `call.join` for its `dmId` from its caller or callee joins it like any other (§9.3): as the callee answering a ring, or as either participant rejoining. `to` is then ignored, and a join from anyone else answers `not_found`.
+
+**Answering.** The callee accepts by sending `call.join` with the `dmId` on any of its connections to the host. The call becomes `active` with the callee as `callee`, and the host emits `call.participant` `joined` to both participants' connections. The callee's other devices stop ringing when they see that event. The caller's client negotiates as in §9.4, the callee being the newcomer who offers.
+
+**Ending a ring.** The call ends, with `call.ended` to both participants' connections (§9.8), when:
+
+* the callee declines it with **`call.decline`** (`WsCallDecline`, `{ "call": "<call id>" }`, acknowledged with `call.declined`): `reason: "declined"`, `endedBy` the callee. Any of the callee's devices may decline. A `call.decline` from anyone but the callee of a `ringing` call answers `not_found`;
+* the caller leaves it (`call.leave`, or its participation ends as in §9.3) while it rings: `reason: "cancelled"`;
+* no one answers within `ringSeconds` of its start: `reason: "missed"`.
+
+When a ring ends `missed` or `cancelled`, the host **SHOULD** create a `missedCall` entry in the callee's notification feed (§10.1) and send a **missed-call push** (§10.3). On any ring ending the host **SHOULD** send a **ring-ended push** to the subscriptions it sent the ring push to, so a ringing phone stops.
+
+**Glare.** Each participant's calls are hosted at the other's home provider, so two people calling each other at once create two calls on two hosts. A client that has an outgoing `ringing` call in a conversation and receives a `call.ring` for the same conversation resolves it by the canonical refs of the two participants (§2.2): the participant whose ref sorts **lower** (byte order, as for the `dmId`, §7.4) cancels its own outgoing call and accepts the incoming one; the other keeps its outgoing call and ignores the incoming ring, which the other side cancels. Both end up in the call that the higher-sorting participant started.
+
+**Who may ring.** Anyone who may send the callee a DM may ring them. A host **MAY** refuse a direct call as it would refuse that DM, and **SHOULD** rate-limit rings per caller and per caller–callee pair (§9.9).
+
+**Group DMs.** When multi-party conversations arrive (§13), a direct call extends without a new model: the conversation's host rings every other participant; the call becomes `active` when the first of them answers and stays active while two or more participants remain; a decline removes only that participant from the ring; and the ring ends `missed` for those who never answered. The `caller` and `callee` roles become `caller` and `participant`.
+
+### 9.8. Call events
+
+The host emits these WebSocket events. For a **channel call** they go to every connection subscribed to the channel (§7.1), and to every participant's connection whether or not it is subscribed. For a **direct call** they go to every authenticated connection of either participant on the host, with no subscription needed. None carries a `cursor` (§9.2).
+
+| Event | Sent when | `data` |
+| --- | --- | --- |
+| `call.started` | A call was created: a channel's first join, or a direct call's ring. | `{ call }`: the snapshot. |
+| `call.participant` | A participant joined, changed state, or left. | `{ callId, groupId?, channelId?, dmId?, state, participant, reason?, movedTo?, by? }` |
+| `call.ended` | A call ended. | `{ callId, groupId?, channelId?, dmId?, endedAt, reason, endedBy?, duration? }` |
+| `call.ring` | A direct call rings (callee's connections only, §9.7). | `{ call }` |
+
+* `call.participant.state` is `joined`, `updated` or `left`, and `participant` is the participant as it now stands (for `left`, as it last stood).
+* `call.participant.reason`, present when `state` is `left`, is `left` (it sent `call.leave`), `disconnected` (§9.3), `switched` (it joined a call again, §9.3), `removed` or `moved` (by a moderator, with `by`, and `movedTo` for a move, §9.6), `access` (§9.3), or `ended` (the call ended around it: see the last item). `by` is also present on an `updated` caused by a moderator.
+* `call.ended.reason` is `empty` (the last participant of a channel call left), `left` (a participant of an `active` direct call left; `endedBy` is that participant), `ended` (a moderator ended it, `endedBy`, §9.6, or the channel was deleted, with no `endedBy`; a permission change that removes participants ends each of their participations with `access`, §9.3, and the call then ends `empty` when none remain), `declined`, `cancelled` or `missed` (§9.7). `duration` is the whole seconds the call was `active`, absent for a call that never became active.
+* A host emits `call.participant` `left` with `reason: "ended"` for every remaining participant before the `call.ended` of a call that ended for any reason other than its last participant leaving (a moderator's end, a channel deleted, a direct call's other participant leaving, or a ring ending).
+
+A client acting on these events **MUST** treat them as changes to the snapshot it re-read (§9.2), and **MUST** tolerate an event for a participant or call it does not hold (by re-reading the snapshot).
+
+### 9.9. Limits and abuse
+
+* **Signalling rate.** A host **MAY** limit `call.signal` per participant, answering a signal over the limit with `error` `too_many_requests` and dropping it. Trickle ICE sends bursts, so the limit **MUST** allow at least **50** signals in any one second and **SHOULD** allow at least 20 per second sustained. A host **MAY** cap the size of a `call.signal` (an SDP description of a call with many forwarded tracks can be large), at no less than **64 KiB**, answering a larger one with `payload_too_large`.
+* **Joins and updates.** A host **MAY** rate-limit `call.join`, `call.update` and `call.decline` per actor, answering with `too_many_requests`, so a client cannot flood a channel's subscribers with `call.participant` events.
+* **Rings.** A host **SHOULD** rate-limit direct calls per caller and per caller–callee pair, and **MAY** refuse a ring with `too_many_requests` while a caller's earlier ring to the same callee is still ringing elsewhere.
+* **TURN.** TURN credentials (§9.4) **SHOULD** expire no later than shortly after the participation ends.
 
 ---
 
@@ -2758,9 +2968,17 @@ A notification object:
 
 `seenAt` (the entry has been shown in the user's list) and `readAt` (the user acted on it; implies seen) are absent until set. When an entry is created the provider emits `notification.created` with `{ "notification": … }` to the user's connections (no subscription needed, as for DMs, §7.4).
 
+**Missed calls.** A provider that hosts direct calls (§9.7) and keeps a feed **SHOULD** create a `missedCall` entry for the callee when a ring it hosts ends `missed` or `cancelled`:
+
+```json
+{ "id": "ntf_2", "type": "missedCall", "callId": "call_8c1", "dmId": "dm_c2a3…", "author": "alice@a.com", "video": false, "createdAt": "2026-12-07T16:10:45Z" }
+```
+
+`author` is the caller. The entry carries `callId`, `dmId` and `video` in place of `sourceMessageId`, `channelId` and `groupId`. It is the one entry that comes from a DM conversation (DM messages create none, above), and notification settings (§10.2) do not govern it.
+
 **Endpoints** (signed; local-account endpoints, so remote actors receive `403`):
 
-* `GET /api/me/notifications?type=&limit=&cursor=` — the caller's entries, **newest first**. `type` filters to one type (any other value is ignored). `limit` defaults to **30**, maximum **100**. Response: `{ "items": [ Notification ], "counts": { "mention", "reply", "message" }, "nextCursor"? }` — note `nextCursor` is top-level, not inside `page` (an exception to §7.2). `counts` are the numbers of entries **not yet seen**, per type. Listing does not mark anything seen.
+* `GET /api/me/notifications?type=&limit=&cursor=` — the caller's entries, **newest first**. `type` filters to one type (any other value is ignored). `limit` defaults to **30**, maximum **100**. Response: `{ "items": [ Notification ], "counts": { "mention", "reply", "message", "missedCall"? }, "nextCursor"? }` — note `nextCursor` is top-level, not inside `page` (an exception to §7.2). `counts` are the numbers of entries **not yet seen**, per type. Listing does not mark anything seen.
 * `POST /api/me/notifications/seen` and `POST /api/me/notifications/read` — optional body (§2.5) `{ "ids"?: [ … ] }` (`notifications-mark-request.json`); an absent body, or omitted or empty `ids`, means all of the caller's entries, and ids that are not the caller's are ignored. `ids`, when present, is an array of strings: `null`, a non-array or a non-string element is **`400`** (`bad_request`). A provider **MAY** set a maximum number of `ids` per request (counted as array elements, including duplicates and ids that are not the caller's), which **MUST NOT** be below 100 (the feed's largest page); a request with more than the maximum is **`400`** (`bad_request`) and changes nothing. A body over the provider's size limit (§2.5) is **`413`** rather than that `400`, even if it also holds more than the maximum number of `ids`. The remote-actor `403` (above) comes first: the provider **MUST** check the body only after it, except that the `413` **MAY** be answered at any point, including before that `403`. `read` also sets `seenAt`. Both are idempotent. Response: `{ "affected": <rows changed>, "counts": { … } }`.
 
 ### 10.2. Notification settings (OPTIONAL)
@@ -2794,12 +3012,21 @@ The provider pushes to **all** of a user's subscriptions, on a best-effort basis
 * `data.type` is the notification type (`mention`, `reply`, `message`) or `dm`; `data` carries `groupId`, `channelId` and `messageId` for channel activity, or `dmId` and `messageId` for a DM (a DM's `messageId` is in the id space of the pushing provider, the recipient's home provider, which holds the message, §7.4), so any client can route the user to the right place. Providers **MAY** add fields (e.g. a `targetUrl` for their own web client).
 * `tag` groups notifications for collapsing (`chan:<groupId>` or `dm:<dmId>`).
 
+**Calls.** A provider that hosts direct calls (§9.7) sends three more kinds of push, with these `data.type` values:
+
+* `call` — the **ring push**. `title` names the caller (as for an author, above), and `body` says whether it is a voice or a video call. `data` carries `callId`, `dmId` and `video`, and `tag` is `call:<callId>`. It is sent with `Urgency: high` and a `TTL` no longer than `ringSeconds` (§9.1).
+* `callEnded` — the **ring-ended push**, sent when the ring ends for any reason (answered on another device, declined, cancelled or missed) to each subscription that was sent its ring push, so the device stops ringing. `data` carries `callId`, `dmId` and `reason` (a `call.ended` reason, §9.8, or `answered`), and `tag` is `call:<callId>`.
+* `missedCall` — the **missed-call push**, for a ring that ended `missed` or `cancelled`. `data` carries `callId`, `dmId` and `video`, and `tag` is `dm:<dmId>`. When the provider keeps a feed, this is the push for the `missedCall` entry (§10.1).
+
+The rule above, that a provider pushes only when the user has **no** live WebSocket connection, applies to `missedCall`. A ring push instead goes to **each** subscription whose device key (below) has no live authenticated WebSocket connection to the provider, evaluated before every send attempt, so a phone rings while the user's desktop is connected. A `callEnded` push goes exactly to the subscriptions that were sent the ring push, whether or not they have since connected.
+
 **Device key.** A subscription belongs to the device key that signed its latest `subscribe`. When that key is revoked (§4.7, logout included), the provider **MUST** delete the subscription and send nothing more to it, queued pushes included. A client rotating keys re-subscribes the endpoint with its new key before revoking the old one, which moves the subscription to the new key. When a claim or merge re-binds the key (§4.8.1), the subscription stays with the key and moves to the new actor. A stored subscription with no recorded device key **MUST** be deleted, or never sent to. Clients **SHOULD** re-subscribe at start, which recovers it.
 
 **Re-check before sending.** Before every send attempt, retries included, and just before building its payload, the provider **MUST** re-check that:
 
 * for channel activity, the message exists and is not deleted, the user can still read the channel (§11.3), the user's account is active, and the user's effective notification mode (§10.2) still allows the entry's type;
 * for a DM, the recipient's copy still exists and is not deleted, and the user's account is active;
+* for a ring push, the call is still `ringing` and the subscription's device key still has no live connection; for a missed-call push, the ring ended `missed` or `cancelled` (and its `missedCall` entry, if one was created, still exists); in either case, and for a ring-ended push, the user's account is active;
 * in either case, the subscription still exists and still belongs to this user, and the device key it belongs to is not revoked.
 
 If any of these fails, the provider **MUST NOT** send the push. A guest past its `expiresAt` (§4.8) is not an active account, whether or not the provider has revoked it yet. A retry's payload is rebuilt after its re-check. The preview is the message text as of the re-check, and the payload is encrypted to the subscription's current keys.
@@ -2991,6 +3218,11 @@ Access is evaluated continuously, not only at subscription time; see §7.1 *Losi
 - [ ] Support DM typing for any participant (no `post` grant), answering a non-participant `not_found`, sending no acknowledgement of a successful `typing.start` and nothing for a `typing.stop` with no active `start` (§7.4)
 - [ ] Support DM replies: reject (`400`) a `reference` whose `type` is not `"reply"`; check the parent only when `reference.provider` is absent or its own (`400` if it is not in the conversation), otherwise require (`400`) a participant's home provider; and serve the reply listing with its `provider` parameter, listing the replies it holds to (`provider`, `{messageId}`) (§7.4)
 - [ ] Keep read markers and unread counts by message id, with `unreadCount` exact and counting tombstones (§7.7)
+- [ ] Host calls (§9): advertise `capabilities.calls` (§9.1); bind each participation to the WebSocket connection that joined; start a `call` channel's call on its first `call.join` and end it when the last participant leaves; check a `call.join` in the §9.3 order (`bad_request`, `not_found`, `forbidden`, `call_full`, `too_many_requests`), changing nothing on a refusal; leave the joiner's own participation in that call, active or suspended, out of the `call_full` count; keep one participation per actor per host, ending the earlier one with `switched`, and swap a participant's session in place, without ending the call, when it joins the same call again; end a dropped participation `disconnected` after a grace of at most 30 seconds, and rebind it to a new connection of the same actor on a `resume` join; never change a call's `topology`; include `iceServers` in every call session; answer `GET …/call` for a readable `call` channel with no call as `{ "state": "inactive" }` (§9.1–§9.3)
+- [ ] For call signalling: deliver a `call.signal` only to the participant it names in `to`, with `from` set, after checking that sender and target are participants of the same call and the sender is bound to this connection (`"sfu"` only in an `sfu` call), and never to a suspended participant; if rate-limiting signals, allow at least 50 in any one second, and accept a signal of at least 64 KiB (§9.4, §9.9)
+- [ ] For call state: keep the §9.5 participant flags, refuse a `call.update` that would exceed `maxVideoTracks` with `video_limit`, and let no participant clear its own `serverMuted` or `serverDeafened`; in `sfu`, forward no audio from a participant who is muted, server-muted or server-deafened, no audio to one who is server-deafened, and no camera or screen track whose flag is `false`; refuse a `call.join` or `call.update` that would leave a participant deafened but not muted with `bad_request`; admit a join or move past the video cap with its `camera` and `screen` flags cleared (§9.5)
+- [ ] For channel calls: carry the `call` summary on every `call` channel; gate joining by `call:join` and moderation by `call:mute`, `call:deafen`, `call:remove`, `call:move` and `call:end`, falling back to the group's permissions and then to read access (`call:join`) or `moderate` (the rest), with the subset rule against a member target; apply `callLimit` to joins except by `call:move` holders, and not to moves; emit call events to the channel's subscribers and every participant's connection, with the §9.8 reasons (§5.2.1, §9.6, §9.8)
+- [ ] For direct calls (advertising `directCalls` and `ringSeconds`): host a call at the callee's home provider, checking the conversation as for a DM delivery when the join creates the call, and treating the call's caller and callee as the conversation's participants on every direct-call surface; ring with `call.ring` to every connection of the callee, including those that authenticate while it rings, and a ring push to each subscription whose device key has no live connection; end the ring `declined`, `cancelled` or `missed`; send the ring-ended push to the subscriptions that got the ring push; and (SHOULD) create a `missedCall` feed entry and send the missed-call push (§9.7, §10.1, §10.3)
 
 ### Client **MUST**
 
@@ -3013,6 +3245,7 @@ Access is evaluated continuously, not only at subscription time; see §7.1 *Losi
 - [ ] Render `text/plain` and CommonMark `text/markdown`, showing raw HTML in Markdown as text; render `text/html` only through the §5.3 allow-list sanitizer (or as text with tags removed); make only `http`, `https`, `mailto` and `attachment:` links active (§5.3)
 - [ ] Resolve `attachment:<id>` references against the message's own attachments, show unreferenced attachments after the body, and, when an article has no `title`, use its body's first block as the title if that block is a level-1 heading (ATX or Setext, or `<h1>`) (§5.3)
 - [ ] Treat attachment metadata and files as untrusted, never opening a fetched file as an active document: a plain link to its `url` is allowed, `blob:`/`data:` URLs, `srcdoc` and frames are not (§5.8)
+- [ ] When supporting calls: re-read a call's snapshot after connecting, reconnecting, or a `subscribe` answered with `truncated`; support both `mesh` and `sfu`; in `mesh`, make initial offers only to participants who joined earlier and resolve renegotiation collisions by perfect negotiation, the earlier joiner polite; label the tracks it sends in every `offer` and `answer`; set `camera` or `screen` and receive the acknowledgement before sending that track; send no audio while muted, server-muted or server-deafened, and in `mesh` play no audio from a server-muted or server-deafened participant, close its peer connection with a session that has left, and answer no offer from a session that is not a current participant; offer Opus and support VP8 (§9.2–§9.5)
 
 ### Client **SHOULD**
 
@@ -3026,6 +3259,7 @@ Access is evaluated continuously, not only at subscription time; see §7.1 *Losi
 - [ ] Record a membership pointer at the home provider after joining a remote group, and remove it after leaving (§5.7)
 - [ ] Refresh an expired or failing attachment `url` by re-reading its message (§5.8)
 - [ ] Re-subscribe to Web Push at start, and with the new key before revoking the old one when rotating keys (§10.3)
+- [ ] Resolve crossing direct calls by the §9.7 glare rule, and keep speaking indicators and push-to-talk client-side, without toggling `muted` on each key press (§9.5, §9.7)
 
 ---
 
@@ -3077,12 +3311,12 @@ Client                Remote Provider              Home Provider
 ## 13. Future Work
 
 * End-to-end encryption for DMs (X25519 device encryption keys + prekey bundles + Double Ratchet or MLS); see §8.3 for the reserved hooks
-* Group (multi-party) direct messages; v0.1 DMs are two-party only (§7.4)
+* Group (multi-party) direct messages; v0.1 DMs are two-party only (§7.4). §9.7 says how direct calls extend to them
 * Richer, standardized cross-provider discovery/search & ranking; v0.1 provides only optional known-provider lists (§8.6) and provider-compiled discovery feeds (§11.2)
 * Rich moderation APIs (ban lists, reporting)
 * Cross-provider notifications: mentions of, and replies to, users on other providers (v0.1 feeds are provider-local, §10.1)
 * Cross-provider read state: read markers for channels on other providers (v0.1 markers are provider-local, §7.7)
-* Media relay + SFU guidelines for large calls
+* Calls: letting a receiver choose a simulcast layer in an `sfu` call; bans from a call channel; end-to-end encryption of `sfu` media (insertable streams); recording; ringing a caller's own other devices on another provider (§9)
 * Schema registry governance
 * Interop test suite & conformance badges
 

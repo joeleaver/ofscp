@@ -1,0 +1,29 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/ofscp/schemas/v0.1/call-participant-update-request.json",
+  "title": "OFSCP call participant moderation request (v0.1)",
+  "description": "Body of PATCH .../call/participants/{userRef} (§9.6).",
+  "type": "object",
+  "additionalProperties": true,
+  "minProperties": 1,
+  "properties": {
+    "serverMuted": {
+      "type": "boolean"
+    },
+    "serverDeafened": {
+      "type": "boolean"
+    }
+  },
+  "anyOf": [
+    {
+      "required": [
+        "serverMuted"
+      ]
+    },
+    {
+      "required": [
+        "serverDeafened"
+      ]
+    }
+  ]
+}

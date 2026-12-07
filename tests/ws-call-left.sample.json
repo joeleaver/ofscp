@@ -1,0 +1,9 @@
+{
+  "id": "evt_922",
+  "type": "call.left",
+  "correlationId": "cli_903",
+  "ts": "2026-12-07T16:02:05Z",
+  "data": {
+    "call": "call_7f3a"
+  }
+}

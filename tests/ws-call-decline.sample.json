@@ -1,0 +1,7 @@
+{
+  "id": "cli_904",
+  "type": "call.decline",
+  "data": {
+    "call": "call_8c1"
+  }
+}

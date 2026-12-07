@@ -2,23 +2,118 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://example.invalid/ofscp/schemas/v0.1/ws/call-participant.json",
   "title": "OFSCP WS call.participant event (v0.1)",
+  "description": "A participant joined, changed its state, or left (§9.8).",
   "allOf": [
-    { "$ref": "./event-envelope.json" },
+    {
+      "$ref": "./event-envelope.json"
+    },
     {
       "type": "object",
-      "required": ["type", "data"],
+      "required": [
+        "type",
+        "data"
+      ],
       "properties": {
-        "type": { "const": "call.participant" },
+        "type": {
+          "const": "call.participant"
+        },
         "data": {
           "type": "object",
           "additionalProperties": true,
-          "required": ["groupId", "channelId", "user", "state"],
+          "required": [
+            "callId",
+            "state",
+            "participant"
+          ],
           "properties": {
-            "groupId": { "type": "string", "minLength": 1 },
-            "channelId": { "type": "string", "minLength": 1 },
-            "user": { "$ref": "../defs/identity.json#/$defs/UserRef" },
-            "state": { "type": "string", "enum": ["joined", "left"] }
-          }
+            "callId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "groupId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "channelId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "dmId": {
+              "$ref": "../defs/common.json#/$defs/DmId"
+            },
+            "state": {
+              "type": "string",
+              "enum": [
+                "joined",
+                "updated",
+                "left"
+              ]
+            },
+            "participant": {
+              "$ref": "../defs/calls.json#/$defs/CallParticipant"
+            },
+            "reason": {
+              "$ref": "../defs/calls.json#/$defs/ParticipantLeftReason"
+            },
+            "movedTo": {
+              "type": "string",
+              "minLength": 1
+            },
+            "by": {
+              "$ref": "../defs/identity.json#/$defs/UserRef"
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "state": {
+                    "const": "left"
+                  }
+                }
+              },
+              "then": {
+                "required": [
+                  "reason"
+                ]
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "reason": {
+                    "const": "moved"
+                  }
+                },
+                "required": [
+                  "reason"
+                ]
+              },
+              "then": {
+                "required": [
+                  "movedTo",
+                  "by"
+                ]
+              }
+            },
+            {
+              "if": {
+                "properties": {
+                  "reason": {
+                    "const": "removed"
+                  }
+                },
+                "required": [
+                  "reason"
+                ]
+              },
+              "then": {
+                "required": [
+                  "by"
+                ]
+              }
+            }
+          ]
         }
       }
     }

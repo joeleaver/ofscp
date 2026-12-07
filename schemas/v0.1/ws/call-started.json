@@ -2,22 +2,31 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://example.invalid/ofscp/schemas/v0.1/ws/call-started.json",
   "title": "OFSCP WS call.started event (v0.1)",
+  "description": "A call was created (§9.8).",
   "allOf": [
-    { "$ref": "./event-envelope.json" },
+    {
+      "$ref": "./event-envelope.json"
+    },
     {
       "type": "object",
-      "required": ["type", "data"],
+      "required": [
+        "type",
+        "data"
+      ],
       "properties": {
-        "type": { "const": "call.started" },
+        "type": {
+          "const": "call.started"
+        },
         "data": {
           "type": "object",
           "additionalProperties": true,
-          "required": ["groupId", "channelId", "startedBy", "startedAt"],
+          "required": [
+            "call"
+          ],
           "properties": {
-            "groupId": { "type": "string", "minLength": 1 },
-            "channelId": { "type": "string", "minLength": 1 },
-            "startedBy": { "$ref": "../defs/identity.json#/$defs/UserRef" },
-            "startedAt": { "$ref": "../defs/common.json#/$defs/Rfc3339DateTime" }
+            "call": {
+              "$ref": "../defs/calls.json#/$defs/Call"
+            }
           }
         }
       }

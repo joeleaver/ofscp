@@ -1,0 +1,40 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/ofscp/schemas/v0.1/ws/call-updated.json",
+  "title": "OFSCP WS call.updated event (v0.1)",
+  "description": "Acknowledgement of call.update: your participant state as it now stands (§9.5).",
+  "allOf": [
+    {
+      "$ref": "./event-envelope.json"
+    },
+    {
+      "type": "object",
+      "required": [
+        "type",
+        "data"
+      ],
+      "properties": {
+        "type": {
+          "const": "call.updated"
+        },
+        "data": {
+          "type": "object",
+          "additionalProperties": true,
+          "required": [
+            "call",
+            "participant"
+          ],
+          "properties": {
+            "call": {
+              "type": "string",
+              "minLength": 1
+            },
+            "participant": {
+              "$ref": "../defs/calls.json#/$defs/CallParticipant"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

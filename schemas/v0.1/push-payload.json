@@ -19,7 +19,7 @@
     "body": {
       "type": "string",
       "maxLength": 120,
-      "description": "Preview of the message text, at most 120 Unicode code points (§10.3)."
+      "description": "Preview of the message text, at most 120 Unicode code points; for a call push, whether it is a voice or video call (§10.3)."
     },
     "tag": {
       "type": "string"
@@ -33,7 +33,8 @@
       "properties": {
         "type": {
           "type": "string",
-          "minLength": 1
+          "minLength": 1,
+          "description": "`mention`, `reply`, `message`, `dm`, `call`, `callEnded` or `missedCall` (§10.3)."
         },
         "groupId": {
           "$ref": "./defs/common.json#/$defs/LocalId"
@@ -46,6 +47,16 @@
         },
         "dmId": {
           "$ref": "./defs/common.json#/$defs/DmId"
+        },
+        "callId": {
+          "$ref": "./defs/common.json#/$defs/LocalId"
+        },
+        "video": {
+          "type": "boolean"
+        },
+        "reason": {
+          "type": "string",
+          "minLength": 1
         }
       }
     }

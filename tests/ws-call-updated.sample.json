@@ -1,0 +1,21 @@
+{
+  "id": "evt_924",
+  "type": "call.updated",
+  "correlationId": "cli_905",
+  "ts": "2026-12-07T16:02:05Z",
+  "data": {
+    "call": "call_7f3a",
+    "participant": {
+      "session": "cps_20",
+      "user": "bob@b.com",
+      "role": "participant",
+      "joinedAt": "2026-12-07T16:02:04Z",
+      "muted": true,
+      "deafened": true,
+      "camera": false,
+      "screen": false,
+      "serverMuted": false,
+      "serverDeafened": false
+    }
+  }
+}

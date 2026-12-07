@@ -1,0 +1,25 @@
+{
+  "id": "evt_913",
+  "type": "call.signal",
+  "ts": "2026-12-07T16:02:05Z",
+  "data": {
+    "call": "call_9d",
+    "from": "sfu",
+    "kind": "offer",
+    "description": {
+      "type": "offer",
+      "sdp": "v=0\r\n"
+    },
+    "tracks": [
+      {
+        "mid": "0",
+        "source": "microphone"
+      },
+      {
+        "mid": "3",
+        "source": "screen",
+        "session": "cps_19"
+      }
+    ]
+  }
+}

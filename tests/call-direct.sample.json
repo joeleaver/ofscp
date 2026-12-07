@@ -1,0 +1,29 @@
+{
+  "id": "call_8c1",
+  "kind": "direct",
+  "dmId": "dm_c2a3a0d4bc7aa54700d2f412c42fc0155df6071e502977e4988933eef7e46868",
+  "state": "ringing",
+  "topology": "mesh",
+  "video": true,
+  "startedBy": "alice@a.com",
+  "startedAt": "2026-12-07T16:10:00Z",
+  "limits": {
+    "maxParticipants": 2,
+    "maxVideoTracks": 4
+  },
+  "participants": [
+    {
+      "session": "cps_31",
+      "user": "alice@a.com",
+      "role": "caller",
+      "joinedAt": "2026-12-07T16:10:00Z",
+      "muted": false,
+      "deafened": false,
+      "camera": true,
+      "screen": false,
+      "serverMuted": false,
+      "serverDeafened": false
+    }
+  ],
+  "metadata": []
+}

@@ -1,0 +1,13 @@
+{
+  "id": "cli_914",
+  "type": "call.signal",
+  "data": {
+    "call": "call_7f3a",
+    "to": "cps_19",
+    "kind": "offer",
+    "description": {
+      "type": "offer",
+      "sdp": "v=0\r\n"
+    }
+  }
+}

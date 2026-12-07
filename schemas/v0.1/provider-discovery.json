@@ -165,6 +165,37 @@
             }
           }
         },
+        "calls": {
+          "type": "object",
+          "additionalProperties": true,
+          "description": "Present when this provider hosts calls (§9.1). At least one of mesh or sfu; ringSeconds is required when directCalls is true.",
+          "properties": {
+            "mesh": {
+              "type": "object",
+              "additionalProperties": true,
+              "required": ["maxParticipants", "maxVideoTracks"],
+              "properties": {
+                "maxParticipants": { "type": "integer", "minimum": 2 },
+                "maxVideoTracks": { "type": "integer", "minimum": 0 }
+              }
+            },
+            "sfu": {
+              "type": "object",
+              "additionalProperties": true,
+              "required": ["maxParticipants", "maxVideoTracks"],
+              "properties": {
+                "maxParticipants": { "type": "integer", "minimum": 2 },
+                "maxVideoTracks": { "type": "integer", "minimum": 0 },
+                "simulcast": { "type": "boolean" }
+              }
+            },
+            "directCalls": { "type": "boolean" },
+            "ringSeconds": { "type": "integer", "minimum": 1 }
+          },
+          "anyOf": [{ "required": ["mesh"] }, { "required": ["sfu"] }],
+          "if": { "properties": { "directCalls": { "const": true } }, "required": ["directCalls"] },
+          "then": { "required": ["ringSeconds"] }
+        },
         "discovery": {
           "type": "object",
           "additionalProperties": true,

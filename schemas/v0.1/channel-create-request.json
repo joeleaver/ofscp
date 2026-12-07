@@ -5,6 +5,9 @@
   "type": "object",
   "additionalProperties": true,
   "required": ["type"],
+  "allOf": [
+    { "if": { "properties": { "type": { "const": "text" } }, "required": ["type"] }, "then": { "not": { "required": ["callLimit"] } } }
+  ],
   "properties": {
     "name": { "type": "string" },
     "type": { "$ref": "./defs/groups.json#/$defs/ChannelType" },
@@ -12,6 +15,7 @@
     "topic": { "type": "string" },
     "tags": { "type": "array", "items": { "type": "string" } },
     "permissions": { "$ref": "./defs/groups.json#/$defs/ChannelPermissions" },
+    "callLimit": { "type": "integer", "minimum": 1, "description": "Call channels only (§9.6)." },
     "metadata": { "$ref": "./defs/objects.json#/$defs/MetadataList" }
   }
 }

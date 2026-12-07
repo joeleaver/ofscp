@@ -2,22 +2,81 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://example.invalid/ofscp/schemas/v0.1/ws/call-ended.json",
   "title": "OFSCP WS call.ended event (v0.1)",
+  "description": "A call ended (§9.8).",
   "allOf": [
-    { "$ref": "./event-envelope.json" },
+    {
+      "$ref": "./event-envelope.json"
+    },
     {
       "type": "object",
-      "required": ["type", "data"],
+      "required": [
+        "type",
+        "data"
+      ],
       "properties": {
-        "type": { "const": "call.ended" },
+        "type": {
+          "const": "call.ended"
+        },
         "data": {
           "type": "object",
           "additionalProperties": true,
-          "required": ["groupId", "channelId", "endedAt"],
+          "required": [
+            "callId",
+            "endedAt",
+            "reason"
+          ],
           "properties": {
-            "groupId": { "type": "string", "minLength": 1 },
-            "channelId": { "type": "string", "minLength": 1 },
-            "endedAt": { "$ref": "../defs/common.json#/$defs/Rfc3339DateTime" }
-          }
+            "callId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "groupId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "channelId": {
+              "type": "string",
+              "minLength": 1
+            },
+            "dmId": {
+              "$ref": "../defs/common.json#/$defs/DmId"
+            },
+            "endedAt": {
+              "$ref": "../defs/common.json#/$defs/Rfc3339DateTime"
+            },
+            "reason": {
+              "$ref": "../defs/calls.json#/$defs/CallEndReason"
+            },
+            "endedBy": {
+              "$ref": "../defs/identity.json#/$defs/UserRef"
+            },
+            "duration": {
+              "type": "integer",
+              "minimum": 0
+            }
+          },
+          "allOf": [
+            {
+              "if": {
+                "properties": {
+                  "reason": {
+                    "enum": [
+                      "left",
+                      "declined"
+                    ]
+                  }
+                },
+                "required": [
+                  "reason"
+                ]
+              },
+              "then": {
+                "required": [
+                  "endedBy"
+                ]
+              }
+            }
+          ]
         }
       }
     }

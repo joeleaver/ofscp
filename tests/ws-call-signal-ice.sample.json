@@ -1,0 +1,14 @@
+{
+  "id": "cli_912",
+  "type": "call.signal",
+  "data": {
+    "call": "call_7f3a",
+    "to": "cps_19",
+    "kind": "ice",
+    "candidate": {
+      "candidate": "candidate:1 1 udp 2122260223 192.0.2.7 54400 typ host",
+      "sdpMid": "0",
+      "sdpMLineIndex": 0
+    }
+  }
+}

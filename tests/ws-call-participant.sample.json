@@ -1,11 +1,23 @@
 {
   "id": "evt_502",
   "type": "call.participant",
-  "ts": "2026-01-01T12:21:00Z",
+  "ts": "2026-12-07T16:02:05Z",
   "data": {
+    "callId": "call_7f3a",
     "groupId": "grp_1",
     "channelId": "chn_voice",
-    "user": "bob@b.com",
-    "state": "joined"
+    "state": "joined",
+    "participant": {
+      "session": "cps_20",
+      "user": "bob@b.com",
+      "role": "participant",
+      "joinedAt": "2026-12-07T16:02:04Z",
+      "muted": false,
+      "deafened": false,
+      "camera": false,
+      "screen": false,
+      "serverMuted": false,
+      "serverDeafened": false
+    }
   }
 }

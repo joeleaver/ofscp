@@ -11,6 +11,7 @@
     "topic": { "type": "string" },
     "tags": { "type": "array", "items": { "type": "string" } },
     "permissions": { "$ref": "./defs/groups.json#/$defs/ChannelPermissions" },
+    "callLimit": { "type": ["integer", "null"], "minimum": 1, "description": "Call channels only (§9.6); null removes the limit." },
     "metadata": { "$ref": "./defs/objects.json#/$defs/MetadataList" }
   }
 }

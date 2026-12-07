@@ -1,0 +1,26 @@
+{
+  "id": "evt_503",
+  "type": "call.participant",
+  "ts": "2026-12-07T16:02:05Z",
+  "data": {
+    "callId": "call_7f3a",
+    "groupId": "grp_1",
+    "channelId": "chn_voice",
+    "state": "left",
+    "participant": {
+      "session": "cps_20",
+      "user": "bob@b.com",
+      "role": "participant",
+      "joinedAt": "2026-12-07T16:02:04Z",
+      "muted": false,
+      "deafened": false,
+      "camera": false,
+      "screen": false,
+      "serverMuted": false,
+      "serverDeafened": false
+    },
+    "reason": "moved",
+    "movedTo": "chn_voice2",
+    "by": "jane@a.com"
+  }
+}

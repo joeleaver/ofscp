@@ -1,0 +1,9 @@
+{
+  "id": "cli_908",
+  "type": "call.join",
+  "data": {
+    "groupId": "grp_1",
+    "channelId": "chn_voice",
+    "deafened": true
+  }
+}

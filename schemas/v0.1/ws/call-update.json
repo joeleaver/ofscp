@@ -1,0 +1,68 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/ofscp/schemas/v0.1/ws/call-update.json",
+  "title": "OFSCP WS call.update command (v0.1)",
+  "description": "Change your own participant state (§9.5). Omitted fields are unchanged; serverMuted and serverDeafened are not settable here. Setting deafened true requires muted true in the same command.",
+  "allOf": [
+    {
+      "$ref": "./command-envelope.json"
+    },
+    {
+      "type": "object",
+      "required": [
+        "type",
+        "data"
+      ],
+      "properties": {
+        "type": {
+          "const": "call.update"
+        },
+        "data": {
+          "type": "object",
+          "additionalProperties": true,
+          "required": [
+            "call"
+          ],
+          "properties": {
+            "call": {
+              "type": "string",
+              "minLength": 1
+            },
+            "muted": {
+              "type": "boolean"
+            },
+            "deafened": {
+              "type": "boolean"
+            },
+            "camera": {
+              "type": "boolean"
+            },
+            "screen": {
+              "type": "boolean"
+            }
+          },
+          "if": {
+            "properties": {
+              "deafened": {
+                "const": true
+              }
+            },
+            "required": [
+              "deafened"
+            ]
+          },
+          "then": {
+            "properties": {
+              "muted": {
+                "const": true
+              }
+            },
+            "required": [
+              "muted"
+            ]
+          }
+        }
+      }
+    }
+  ]
+}

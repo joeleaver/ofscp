@@ -1,0 +1,53 @@
+{
+  "id": "evt_921",
+  "type": "call.moved",
+  "ts": "2026-12-07T16:02:05Z",
+  "data": {
+    "call": {
+      "id": "call_7f40",
+      "kind": "channel",
+      "groupId": "grp_1",
+      "channelId": "chn_voice2",
+      "state": "active",
+      "topology": "mesh",
+      "video": false,
+      "startedBy": "jane@a.com",
+      "startedAt": "2026-12-07T16:02:00Z",
+      "limits": {
+        "maxParticipants": 8,
+        "maxVideoTracks": 4
+      },
+      "participants": [
+        {
+          "session": "cps_44",
+          "user": "bob@b.com",
+          "role": "participant",
+          "joinedAt": "2026-12-07T16:02:04Z",
+          "muted": false,
+          "deafened": false,
+          "camera": false,
+          "screen": false,
+          "serverMuted": false,
+          "serverDeafened": false
+        }
+      ],
+      "metadata": []
+    },
+    "session": "cps_44",
+    "iceServers": [
+      {
+        "urls": [
+          "stun:turn.a.com:3478"
+        ]
+      },
+      {
+        "urls": [
+          "turn:turn.a.com:3478?transport=udp",
+          "turns:turn.a.com:443?transport=tcp"
+        ],
+        "username": "1765123456:cps_20",
+        "credential": "c2VjcmV0"
+      }
+    ]
+  }
+}

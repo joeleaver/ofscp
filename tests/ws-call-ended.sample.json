@@ -1,10 +1,13 @@
 {
-  "id": "evt_501",
+  "id": "evt_504",
   "type": "call.ended",
-  "ts": "2026-01-01T12:40:00Z",
+  "ts": "2026-12-07T16:40:00Z",
   "data": {
+    "callId": "call_7f3a",
     "groupId": "grp_1",
     "channelId": "chn_voice",
-    "endedAt": "2026-01-01T12:40:00Z"
+    "endedAt": "2026-12-07T16:40:00Z",
+    "reason": "empty",
+    "duration": 2280
   }
 }
