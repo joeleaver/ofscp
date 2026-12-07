@@ -257,6 +257,7 @@ async function main() {
     // §9.3: a call.join names a channel or a dmId, never both,
     ['tests/ws-call-join.both-targets.invalid.json', 'schemas/v0.1/ws/call-join.json'],
     // §9.5: deafened implies muted,
+    ['tests/ws-call-join.deafened-unmuted.invalid.json', 'schemas/v0.1/ws/call-join.json'],
     ['tests/ws-call-update.deafened-unmuted.invalid.json', 'schemas/v0.1/ws/call-update.json'],
     // §9.4: every offer and answer labels its tracks,
     ['tests/ws-call-signal.offer-no-tracks.invalid.json', 'schemas/v0.1/ws/call-signal.json'],
