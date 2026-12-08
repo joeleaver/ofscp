@@ -318,7 +318,9 @@ async function main() {
     // §6.9: DM settings are a full replace with a closed set of values, and consent is one of three states.
     ['tests/dm-settings-update-request.missing-others.invalid.json', 'schemas/v0.1/dm-settings-update-request.json'],
     ['tests/dm-settings-update-request.public.invalid.json', 'schemas/v0.1/dm-settings-update-request.json'],
-    ['tests/dm-conversation.unknown-consent.invalid.json', 'schemas/v0.1/dm-conversation.json']
+    ['tests/dm-conversation.unknown-consent.invalid.json', 'schemas/v0.1/dm-conversation.json'],
+    // §6.8: a Block names the blocked actor.
+    ['tests/block.no-user.invalid.json', 'schemas/v0.1/block.json']
   ];
 
   for (const [samplePath, schemaPath] of rejectCases) {
