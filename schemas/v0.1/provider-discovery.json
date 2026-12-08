@@ -37,6 +37,10 @@
         "contact": {
           "type": "string"
         },
+        "icon": {
+          "type": "string",
+          "description": "Optional image representing the provider (§3.1), set by its operator out of band. A provider MUST publish a stable https URL, never short-lived (§5.8), and SHOULD host it with an image/* type. Deliberately not constrained to https here: a reader MUST ignore a non-https icon and MUST NOT reject the document for it (§3.1)."
+        },
         "authentication": {
           "type": "object",
           "additionalProperties": true,

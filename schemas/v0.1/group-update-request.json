@@ -2,12 +2,19 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://example.invalid/ofscp/schemas/v0.1/group-update-request.json",
   "title": "OFSCP Group Update Request (v0.1)",
-  "description": "Partial update (PATCH). All fields optional; omitted fields are unchanged.",
+  "description": "Partial update (PATCH). All fields optional; omitted fields are unchanged. `avatar: null` removes the avatar.",
   "type": "object",
   "additionalProperties": true,
   "properties": {
     "name": { "type": "string", "minLength": 1 },
     "description": { "type": "string" },
+    "avatar": {
+      "anyOf": [
+        { "$ref": "./defs/common.json#/$defs/HttpsUri" },
+        { "type": "null" }
+      ],
+      "description": "A new group image, checked as in §5.5 (Setting a group's avatar), or null to remove it."
+    },
     "tier": { "$ref": "./defs/common.json#/$defs/Tier" },
     "joinPolicy": { "$ref": "./defs/groups.json#/$defs/JoinPolicy" },
     "permissions": { "$ref": "./defs/groups.json#/$defs/GroupPermissions" },

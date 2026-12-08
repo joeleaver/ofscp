@@ -59,6 +59,8 @@ async function main() {
 
   const cases = [
     ['tests/provider-discovery.sample.json', 'schemas/v0.1/provider-discovery.json'],
+    // §3.1: a non-https `icon` is ignored, not a reason to reject the document.
+    ['tests/provider-discovery.http-icon.sample.json', 'schemas/v0.1/provider-discovery.json'],
     ['tests/user-profile.sample.json', 'schemas/v0.1/user-profile.json'],
     ['tests/presence.sample.json', 'schemas/v0.1/presence.json'],
     ['tests/presence-update-request.sample.json', 'schemas/v0.1/presence-update-request.json'],
@@ -72,6 +74,8 @@ async function main() {
     ['tests/reaction-put-request.empty.sample.json', 'schemas/v0.1/reaction-put-request.json'],
     ['tests/group-create-request.sample.json', 'schemas/v0.1/group-create-request.json'],
     ['tests/group-update-request.sample.json', 'schemas/v0.1/group-update-request.json'],
+    // §5.5: `"avatar": null` removes a group's avatar.
+    ['tests/group-update-request.null-avatar.sample.json', 'schemas/v0.1/group-update-request.json'],
     ['tests/channel-create-request.sample.json', 'schemas/v0.1/channel-create-request.json'],
     ['tests/channel-update-request.sample.json', 'schemas/v0.1/channel-update-request.json'],
     // §5.5: the schema accepts null for any channel; a text channel's 400 is the provider's check.
@@ -299,6 +303,8 @@ async function main() {
     // §7.1: a reaction `image` is an https URL.
     ['tests/push-payload.long-body.invalid.json', 'schemas/v0.1/push-payload.json'],
     ['tests/reaction-put-request.http-image.invalid.json', 'schemas/v0.1/reaction-put-request.json'],
+    // §5.5: a group's `avatar` is an https URL.
+    ['tests/group-update-request.http-avatar.invalid.json', 'schemas/v0.1/group-update-request.json'],
     // §7.1: an add's `key` is never `.` or `..`.
     ['tests/ws-reaction-add.dot-key.invalid.json', 'schemas/v0.1/ws/reaction-add.json'],
     ['tests/ws-reaction-add.dot-dot-key.invalid.json', 'schemas/v0.1/ws/reaction-add.json'],
