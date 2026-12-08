@@ -1,0 +1,71 @@
+{
+  "provider": {
+    "domain": "social.example",
+    "protocolVersion": "0.1.0",
+    "software": {
+      "name": "example-ofscp",
+      "version": "2025.03.0"
+    },
+    "contact": "mailto:admin@social.example",
+    "icon": "http://social.example/media/3f9c2a7be1d04c8f9a6b5e2d1c0f4a87/icon.png",
+    "authentication": {
+      "login_endpoint": "https://social.example/api/auth/login",
+      "registration_endpoint": "https://social.example/api/auth/register",
+      "recovery_endpoint": "https://social.example/api/auth/recover",
+      "registration": "open"
+    },
+    "publicKeys": [
+      {
+        "key_id": "psk-2025-01",
+        "algorithm": "Ed25519",
+        "public_key": "Mr6nVq8jSzmavf1ZUC8qkLOPCLL+AqxW3kU+9x65EPU=",
+        "created_at": "2025-01-01T00:00:00Z"
+      }
+    ]
+  },
+  "capabilities": {
+    "messageTypes": [
+      "memo",
+      "article",
+      "message",
+      "reaction"
+    ],
+    "tiers": [
+      "private",
+      "group",
+      "public",
+      "discoverable"
+    ],
+    "metadataSchemas": [
+      {
+        "id": "com.example.poll",
+        "uri": "https://social.example/meta/poll.json"
+      }
+    ],
+    "limits": {
+      "maxUploadBytes": 26214400
+    },
+    "federation": {
+      "realtimeDelivery": "direct-ws"
+    },
+    "discovery": {
+      "sharesKnownProviders": true,
+      "discoverFeed": true
+    },
+    "calls": {
+      "mesh": {
+        "maxParticipants": 8,
+        "maxVideoTracks": 4
+      },
+      "sfu": {
+        "maxParticipants": 50,
+        "maxVideoTracks": 25,
+        "simulcast": true
+      },
+      "directCalls": true,
+      "ringSeconds": 45
+    },
+    "blocking": true,
+    "dmConsent": true
+  }
+}

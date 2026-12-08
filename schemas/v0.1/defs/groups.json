@@ -74,6 +74,10 @@
         "id": { "$ref": "./common.json#/$defs/LocalId" },
         "name": { "type": "string", "minLength": 1 },
         "description": { "type": "string" },
+        "avatar": {
+          "$ref": "./common.json#/$defs/HttpsUri",
+          "description": "Optional group image (§5.2), set with POST or PATCH /api/groups (§5.5, Setting a group's avatar). A URL the group's provider hosts is stable, never short-lived (§5.8). Absent = no avatar."
+        },
         "owner": { "$ref": "./identity.json#/$defs/UserRef" },
         "joinPolicy": { "$ref": "#/$defs/JoinPolicy" },
         "tier": { "$ref": "./common.json#/$defs/Tier" },

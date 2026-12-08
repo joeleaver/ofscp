@@ -37,6 +37,10 @@
         "contact": {
           "type": "string"
         },
+        "icon": {
+          "$ref": "./defs/common.json#/$defs/HttpsUri",
+          "description": "Optional image representing the provider (§3.1), set by its operator out of band. A stable https URL, never short-lived (§5.8); SHOULD be hosted by the provider with an image/* type."
+        },
         "authentication": {
           "type": "object",
           "additionalProperties": true,

@@ -131,6 +131,7 @@ Content-Type: application/json
       "version": "2025.03.0"
     },
     "contact": "mailto:admin@social.example",
+    "icon": "https://social.example/media/3f9c2a7be1d04c8f9a6b5e2d1c0f4a87/icon.png",
     "authentication": {
       "login_endpoint": "https://social.example/api/auth/login",
       "registration_endpoint": "https://social.example/api/auth/register",
@@ -179,6 +180,12 @@ Content-Type: application/json
 Providers **MUST** include a `protocolVersion` matching this specification’s SemVer rules.
 
 `provider.domain` **MUST** be the provider's own canonical authority (§2.2), the same value it signs as (`<authority>`, §4.4.2; `X-OFSCP-Provider`, §8.1): lowercased, with `:port` only if non-default, so a provider served at `social.example:8443` publishes `"domain": "social.example:8443"`. A reader **MUST** check it: after canonicalizing it (§2.2), it **MUST** equal the canonical authority the document was fetched from. A document whose `provider.domain` differs (or is missing) is **invalid**, and the reader **MUST NOT** use it — not its `publicKeys` (§8.1), nor anything else in it.
+
+`provider.icon` is **OPTIONAL**: an image that represents the provider, for clients to show beside its name or its users' handles. The provider's operator sets it out of band; OFSCP defines no endpoint to change it. When present it:
+
+* **MUST** be an `https` URL. A reader ignores an `icon` that is not, and still uses the rest of the document.
+* **SHOULD** be a URL the provider hosts itself whose `mime` is `image/*`: for example, an upload from its own `POST /api/media` (§5.8). A URL it hosts that way is an attachment URL, so the CORS rules of §3.4 apply to it, and it is a reference to its upload (*Revocation*, §5.8) until the icon is changed or removed.
+* **MUST** be stable: it keeps working, without expiry, for as long as discovery carries it, since nothing refreshes a discovery document the way a message is refreshed (§5.8). A short-lived URL (*Revocation*, §5.8) is never an `icon`.
 
 Clients **MAY** cache discovery documents, but providers **SHOULD** set HTTP caching headers (e.g. `Cache-Control`, `ETag`).
 
@@ -676,6 +683,7 @@ A **Group** is the canonical container object. Channels are **not** embedded in 
   "id": "grp_1",
   "name": "Dev Guild",
   "description": "A group for discussion",
+  "avatar": "https://a.com/media/7b2e4c91d0a64f3e8c5b9a1d2e3f4a5b/guild.png",
   "owner": "jane@a.com",
   "joinPolicy": "open",
   "tier": "public",
@@ -695,6 +703,7 @@ A **Group** is the canonical container object. Channels are **not** embedded in 
 }
 ```
 
+* `avatar` is **OPTIONAL**: an `https` URL of the group's image, set with `POST` or `PATCH /api/groups` (§5.5, *Setting a group's avatar*). Absent means the group has none. It is part of the `Group` wherever one is returned.
 * `owner` is the user who is the group's only owner, and the only one who may transfer the ownership or delete the group (§5.7, *The group's owner*).
 * `joinPolicy` is one of `open` (anyone may join), `request` (join requires approval), or `invite` (invitation only).
 * `permissions` maps an **action** to the **exact set of roles** permitted to perform it. A role may perform an action **iff it is listed** for that action — there is **no rank inheritance** between roles (listing `admin` does *not* implicitly grant the action to higher-authority roles, and listing `member` does *not* implicitly grant it to `admin`). The `owner` is the single exception: the owner implicitly holds **every** permission and is **always** allowed, regardless of the map. Canonical actions are `post`, `moderate`, and `manage`; providers **MAY** define additional actions. Because grants are explicit, a role's powers **need not be nested** — a group may, for example, define a role that may `moderate` but not `post`.
@@ -963,9 +972,9 @@ Creates a group. The authenticated actor becomes the `owner`. Providers **MAY** 
 }
 ```
 
-`name` is **REQUIRED**; all other fields are optional and providers **SHOULD** apply sensible defaults (RECOMMENDED: `tier: "private"`, `joinPolicy: "invite"`).
+`name` is **REQUIRED**; all other fields are optional and providers **SHOULD** apply sensible defaults (RECOMMENDED: `tier: "private"`, `joinPolicy: "invite"`). An optional `avatar` is checked as in *Setting a group's avatar* (below); omitted, the group has none.
 
-**Response (`201 Created`):** the created `Group`. **Errors:** `403` (provider policy, or the caller is a guest account).
+**Response (`201 Created`):** the created `Group`. **Errors:** `400` (invalid body, or an `avatar` the provider refuses, below), `403` (provider policy, or the caller is a guest account).
 
 #### GET /api/groups/{groupId}
 
@@ -1007,11 +1016,26 @@ Fetches metadata for a single group.
 
 #### PATCH /api/groups/{groupId}
 
-Partially updates a group (name, description, tier, joinPolicy, permissions, metadata). Omitted fields are unchanged.
+Partially updates a group (name, description, avatar, tier, joinPolicy, permissions, metadata). Omitted fields are unchanged. `"avatar": null` removes the avatar: the updated `Group` has no `avatar`.
 
-**Authorization:** caller must hold a role permitted by the group's `manage` action (default: `owner`/`admin`).
+**Authorization:** caller must hold a role permitted by the group's `manage` action (default: `owner`/`admin`). Changing or removing the `avatar` needs nothing more.
 
-**Response (`200 OK`):** the updated `Group`. **Errors:** `403` (not permitted), `404` (no such group).
+**Response (`200 OK`):** the updated `Group`. **Errors:** `400` (invalid body, or an `avatar` the provider refuses, below), `403` (not permitted), `404` (no such group).
+
+**Setting a group's avatar.** A client sets a group's avatar as it sets a user's (§6.3), in two steps:
+
+1. Upload the image with `POST /api/media` (§5.8) at the caller's **home provider**, with the group's provider as the upload's `target`. For a caller on the group's provider that is a local upload there; for a remote member who holds `manage` it is a remote upload at its own home provider, which keeps a stable `url` (*Revocation*, §5.8).
+2. Send `{ "avatar": "<the Attachment's url>" }` in `POST /api/groups` or `PATCH /api/groups/{groupId}`.
+
+The group's provider checks the `avatar` URL as follows, rejecting the whole request and changing nothing when a check fails:
+
+* It **MUST** reject with `400` a value that is not an `https` URL.
+* It **SHOULD** reject with `400` a URL it hosts (one that came from its own `POST /api/media`) whose `Attachment` `mime` is not `image/*`, whose upload is a remote upload (§5.8), or that an actor other than the caller uploaded.
+* It **SHOULD** reject with `400` a URL it does not host from a local caller, whose client uploads at this provider (step 1). From a remote caller it **MAY** accept one; a provider that rejects it lets only its local members with `manage` set the avatar.
+* If it accepts a URL it does not host and fetches it (for example, to check or cache it), that fetch follows the outbound-request rules of §8.
+* An avatar URL it hosts is an attachment URL, so the CORS rules of §3.4 apply to it.
+* An avatar URL it hosts **MUST** be stable: it keeps working, without `expiresAt`, for as long as the group uses it, since a `Group` is not refreshed the way a message is (§5.8). If the provider serves the upload through short-lived URLs (*Revocation*, §5.8) and the client sends one, the provider stores in the group a stable `url` for the same upload instead, and the `Group` in the response carries it.
+* When the group stops using an upload (a new `avatar`, `"avatar": null`, or the group is deleted), the upload's reference from the group ends (*Revocation*, §5.8).
 
 #### DELETE /api/groups/{groupId}
 
@@ -1336,9 +1360,9 @@ Messages reference uploaded files via the `attachments` array (§5.3). An `Attac
 
 #### Where to upload
 
-A client **MUST** upload every attachment to its user's **home provider**, whatever the attachment is for: a message in a channel on that provider, a message in a **remote** channel (§8.2, §8.5), a DM to a user on any provider (§7.4, §8.3), a reaction's `image`, or an avatar (§6.3). The home provider stores the file and answers for its quota and abuse handling; the channel's provider only checks the `Attachment` the message carries (*Checks on attachments in a message*, below). A provider **MAY** reject an upload from a remote actor with **`403`**. Each upload names the provider it is for, its **target** (below): a client **MAY** reuse an upload in any number of messages and reactions on its target provider, and to use the same file on another provider it uploads it again with that provider as the target.
+A client **MUST** upload every attachment to its user's **home provider**, whatever the attachment is for: a message in a channel on that provider, a message in a **remote** channel (§8.2, §8.5), a DM to a user on any provider (§7.4, §8.3), a reaction's `image`, an avatar (§6.3), or a group's avatar (§5.5). The home provider stores the file and answers for its quota and abuse handling; the channel's provider only checks the `Attachment` the message carries (*Checks on attachments in a message*, below). A provider **MAY** reject an upload from a remote actor with **`403`**. Each upload names the provider it is for, its **target** (below): a client **MAY** reuse an upload in any number of messages and reactions on its target provider, and to use the same file on another provider it uploads it again with that provider as the target.
 
-**Target.** `POST /api/media` and `POST /api/media/uploads` take an optional `target`: the authority (§2.2) of the provider that will hold the message or messages that use the upload, which the provider stores in canonical form. For an upload used as a reaction's `image`, that is the provider holding the message reacted to, as for a message's `attachments`, so an upload for a reaction to a remote message is a remote upload. For `POST /api/media` it is a form part named `target` beside `file`; for `POST /api/media/uploads` it is a `target` field in the request. Omitted, it is the home provider itself. A `target` that is not a valid authority is a **`400`**. The provider records the target with the upload, as it records the uploader; it is not part of the `Attachment`, since only the uploading provider acts on it. A `thumbnail` stored with an upload (*Thumbnail*, below) shares its parent upload's target. An upload whose target is the home provider is a **local upload**; any other is a **remote upload** (*Revocation*, below).
+**Target.** `POST /api/media` and `POST /api/media/uploads` take an optional `target`: the authority (§2.2) of the provider that will hold the message or messages that use the upload, which the provider stores in canonical form. For an upload used as a reaction's `image`, that is the provider holding the message reacted to, as for a message's `attachments`, so an upload for a reaction to a remote message is a remote upload. For an upload used as a group's `avatar`, it is the group's provider (§5.5). For `POST /api/media` it is a form part named `target` beside `file`; for `POST /api/media/uploads` it is a `target` field in the request. Omitted, it is the home provider itself. A `target` that is not a valid authority is a **`400`**. The provider records the target with the upload, as it records the uploader; it is not part of the `Attachment`, since only the uploading provider acts on it. A `thumbnail` stored with an upload (*Thumbnail*, below) shares its parent upload's target. An upload whose target is the home provider is a **local upload**; any other is a **remote upload** (*Revocation*, below).
 
 An upload whose target was never recorded (one stored before uploads had a `target`) is treated as a **remote upload**, since it may be in use on another provider unseen. The exception: the provider **MAY** treat it as a **local upload** if, when the provider first decides how to treat it (for example, in the migration that adds targets), a message it holds or a profile it hosts references it (*Revocation*) and nothing it holds, other than such references and `lastMessage` copies in conversation pointers (§7.4, which are not references), mentions it. The provider decides once and records the result, which persists: an upload treated as local stays local when its last reference ends, and one treated as remote stays remote. The consequence of the exception is that another provider using such an upload may see it stop working once its last reference on the home provider ends; the consequence of treating one as remote is that the home provider answers **`400`** to a message it would store that carries the upload, including an edit that resends it in `attachments` (*Checks on attachments in a message*, below).
 
@@ -1398,11 +1422,11 @@ A leaked `url` is readable by whoever holds it until the provider stops serving 
 
 An upload is *referenced* while the current version of a message the home provider holds, or a profile it hosts, references it, or a reaction it holds does, or an image field the provider defines itself and counts (the last item below). Besides a message's `attachments`, a reference is a **stored field that holds a URL of the upload as an image**:
 
-* in a profile: a user's `avatar` (§6.3) and, where the provider has them, a group's avatar and the provider's icon. The reference ends when the field is changed or cleared, or the user or group is deleted.
+* in a profile: a user's `avatar` (§6.3), a group's `avatar` (§5.5) and, where it hosts the upload, the provider's `icon` (§3.1). The reference ends when the field is changed or cleared, or the user or group is deleted.
 * in a reaction (on a channel message or a DM): its `image`, when the upload was uploaded by the reaction's `author`. Someone else's upload is not referenced by it. The reference ends when the reaction does: when it is removed, or goes with its message when that is reaped. Tombstoning the message does not end it while the provider keeps the reaction.
 * in an image field the provider defines itself beyond this specification (an extension field, outside `metadata`, that holds an upload's URL as an image; for example, an icon on a group role), if the provider counts it. A provider **MAY** count such a field as a reference, and is not required to. While it counts one, the same rules apply as for the fields above: the reference ends when the field is changed or cleared, or the object holding it is deleted.
 
-While one of these fields references an upload, the `url` in the field **MUST** be stable, without `expiresAt`: nothing refreshes it. How a provider that serves local uploads through short-lived URLs (below) meets this is its own choice, except for a user's `avatar` (§6.3).
+While one of these fields references an upload, the `url` in the field **MUST** be stable, without `expiresAt`: nothing refreshes it. How a provider that serves local uploads through short-lived URLs (below) meets this is its own choice, except for a user's or group's `avatar` (§6.3, §5.5).
 
 Free text (a message body, a profile's biography, a topic or a description) and `metadata` that only mention an upload's URL are not required to count as references; a provider **MAY** count them. A conversation pointer's `lastMessage` (§7.4) is a cached copy of a message and **not** a reference: its `attachments` keep no upload from being unreferenced.
 
@@ -1415,7 +1439,7 @@ What the provider does with an unreferenced upload depends on its target (*Targe
 Either way, **every** `url` the provider has issued for the upload stops working, including a stable `url` it served for a use that has since ended (such as a former avatar). The two ways to stop an attachment being fetchable are:
 
 * remove it, so that its `url` answers `404` or `410`, within a bounded time (RECOMMENDED: within 24 hours); or
-* serve it through **short-lived URLs**. This is only for local uploads used in messages, not for an upload that an image field references (above): such a field has no `expiresAt` and nothing refreshes it, so its `url` **MUST** be stable (for a user's `avatar`, §6.3). It is not for remote uploads either, since a provider that holds a message returns its attachment `url`s as stored and never refreshes another provider's URL (*Checks on attachments in a message*, below); a remote upload keeps a stable `url` without `expiresAt`. Each time the provider returns a message it holds, it mints a fresh `url` for each local upload in it and sets `expiresAt` to when that `url` stops working; once the attachment is unreferenced it mints no more, and the `url` its upload response returned stops working too. A client whose attachment `url` has passed `expiresAt`, or answers `403`, `404` or `410`, **SHOULD** re-read the message for a fresh `url` before treating the file as gone: with `GET …/messages/{messageId}` (§7.2, *A single message*; for a DM, `GET /api/dms/{dmId}/messages/{messageId}`, §7.4), or through a listing that returns it, since every response that returns the message carries fresh `url`s.
+* serve it through **short-lived URLs**. This is only for local uploads used in messages, not for an upload that an image field references (above): such a field has no `expiresAt` and nothing refreshes it, so its `url` **MUST** be stable (for a user's or group's `avatar`, §6.3, §5.5). It is not for remote uploads either, since a provider that holds a message returns its attachment `url`s as stored and never refreshes another provider's URL (*Checks on attachments in a message*, below); a remote upload keeps a stable `url` without `expiresAt`. Each time the provider returns a message it holds, it mints a fresh `url` for each local upload in it and sets `expiresAt` to when that `url` stops working; once the attachment is unreferenced it mints no more, and the `url` its upload response returned stops working too. A client whose attachment `url` has passed `expiresAt`, or answers `403`, `404` or `410`, **SHOULD** re-read the message for a fresh `url` before treating the file as gone: with `GET …/messages/{messageId}` (§7.2, *A single message*; for a DM, `GET /api/dms/{dmId}/messages/{messageId}`, §7.4), or through a listing that returns it, since every response that returns the message carries fresh `url`s.
 
 #### Checks on attachments in a message
 
@@ -3366,6 +3390,8 @@ Access is evaluated continuously, not only at subscription time; see §7.1 *Losi
 - [ ] Re-fetch keys or discovery on an unknown `key_id` before rejecting; answer `503`, not `401`, when they cannot be fetched (§4.6, §8.1)
 - [ ] Reject a keys response whose `actor` is not the requested actor, and a discovery document whose `provider.domain` is not the authority it was fetched from (§3.1, §4.6); answer `403` `federation_denied` for a denied signer and `401` when the outbound-request rules forbid the fetch (§4.6, §8)
 - [ ] Support group and channel management (create/read/update/delete) with the permission model (§5.5)
+- [ ] Accept an optional group `avatar` on create and on update (`manage`), clear it on `"avatar": null`, reject a non-`https` one (SHOULD also reject a hosted one whose `mime` is not `image/*`, that is a remote upload or that another actor uploaded, and one it does not host from a local caller), and keep a hosted one's `url` stable, never short-lived (§5.5)
+- [ ] If discovery carries a `provider.icon`, make it a stable `https` URL, never short-lived (§3.1)
 - [ ] Answer `GET /api/groups/{groupId}/channels` as `GET /api/groups/{groupId}` answers the same caller: `404` only for a group that does not exist, `403` `forbidden` for a group the caller cannot read (a non-member, signed or not, of a `private`- or `group`-tier group, or of one whose tier is unknown), `403` `federation_denied` for a request refused by federation policy, `401` for a signed request that fails §4.5 or a provider-signed request from a permitted provider, and otherwise `200` listing only the channels the caller can read, `{ "items": [] }` when it can read none (§5.5, §11.3)
 - [ ] Refuse with `400`, changing nothing, a channel `PATCH` whose body has a `callLimit` member when the channel is a `text` channel, `null` included, and, on a `call` channel, one whose `callLimit` is neither a positive integer nor `null` (§5.5, §9.6)
 - [ ] Support group membership: join/leave, member listing, roles, per-group nicknames, `member.updated`, and the `request` approval flow (§5.7)

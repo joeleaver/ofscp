@@ -2,6 +2,7 @@
   "id": "grp_1",
   "name": "Dev Guild",
   "description": "A group for discussion",
+  "avatar": "https://a.com/media/7b2e4c91d0a64f3e8c5b9a1d2e3f4a5b/guild.png",
   "owner": "jane@a.com",
   "joinPolicy": "open",
   "tier": "public",
