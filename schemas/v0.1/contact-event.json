@@ -10,7 +10,7 @@
     "action": {
       "type": "string",
       "enum": ["request", "accept", "remove"],
-      "description": "`request` opens an incoming pending for `to`, or accepts a crossed request (an outgoing pending of `to` for `from`), or leaves an existing entry unchanged; `accept` promotes `to`'s outgoing pending to accepted; `remove` cancels/declines/removes the relationship, and succeeds when there is none (§6.7)."
+      "description": "`request` opens an incoming pending for `to`, or accepts a crossed request (an outgoing pending of `to` for `from`), or leaves an existing entry unchanged; `accept` promotes `to`'s outgoing pending to accepted (still applied for older clients; clients mirror an acceptance as `request`); `remove` cancels/declines/removes the relationship, and succeeds when there is none (§6.7)."
     },
     "from": {
       "$ref": "./defs/identity.json#/$defs/UserRef",
