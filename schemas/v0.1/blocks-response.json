@@ -1,0 +1,16 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/ofscp/schemas/v0.1/blocks-response.json",
+  "title": "OFSCP GET /api/me/blocks response (v0.1)",
+  "description": "Every actor the authenticated user blocks, newest first (§6.8).",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["blocks", "metadata"],
+  "properties": {
+    "blocks": {
+      "type": "array",
+      "items": { "$ref": "./block.json" }
+    },
+    "metadata": { "$ref": "./defs/objects.json#/$defs/MetadataList" }
+  }
+}

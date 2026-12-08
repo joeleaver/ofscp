@@ -104,6 +104,13 @@ async function main() {
     ['tests/contact-event-accept.sample.json', 'schemas/v0.1/contact-event.json'],
     ['tests/contact-event-remove.sample.json', 'schemas/v0.1/contact-event.json'],
 
+    // Blocking (§6.8) and DM consent (§6.9)
+    ['tests/block.sample.json', 'schemas/v0.1/block.json'],
+    ['tests/blocks-response.sample.json', 'schemas/v0.1/blocks-response.json'],
+    ['tests/dm-settings.sample.json', 'schemas/v0.1/dm-settings.json'],
+    ['tests/dm-settings-update-request.sample.json', 'schemas/v0.1/dm-settings-update-request.json'],
+    ['tests/dm-conversation-request.sample.json', 'schemas/v0.1/dm-conversation.json'],
+
     // Direct messages (§7.4)
     ['tests/dm-conversation.sample.json', 'schemas/v0.1/dm-conversation.json'],
     ['tests/dm-conversations-response.sample.json', 'schemas/v0.1/dm-conversations-response.json'],
@@ -307,7 +314,11 @@ async function main() {
     ['tests/channel-update-request.zero-call-limit.invalid.json', 'schemas/v0.1/channel-update-request.json'],
     // §6.7: a federation contact event's `action` is request, accept or remove, and it names `to`.
     ['tests/contact-event.unknown-action.invalid.json', 'schemas/v0.1/contact-event.json'],
-    ['tests/contact-event.no-to.invalid.json', 'schemas/v0.1/contact-event.json']
+    ['tests/contact-event.no-to.invalid.json', 'schemas/v0.1/contact-event.json'],
+    // §6.9: DM settings are a full replace with a closed set of values, and consent is one of three states.
+    ['tests/dm-settings-update-request.missing-others.invalid.json', 'schemas/v0.1/dm-settings-update-request.json'],
+    ['tests/dm-settings-update-request.public.invalid.json', 'schemas/v0.1/dm-settings-update-request.json'],
+    ['tests/dm-conversation.unknown-consent.invalid.json', 'schemas/v0.1/dm-conversation.json']
   ];
 
   for (const [samplePath, schemaPath] of rejectCases) {

@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/ofscp/schemas/v0.1/dm-settings-update-request.json",
+  "title": "OFSCP DM settings update request (v0.1)",
+  "description": "Body of PUT /api/me/dm-settings (§6.9). A full replace: both `allow` and `others` are required.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["allow", "others"],
+  "properties": {
+    "allow": { "$ref": "./defs/privacy.json#/$defs/DmAllow" },
+    "others": { "$ref": "./defs/privacy.json#/$defs/DmOthers" },
+    "metadata": { "$ref": "./defs/objects.json#/$defs/MetadataList" }
+  }
+}

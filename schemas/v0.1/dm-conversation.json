@@ -20,6 +20,10 @@
       "description": "Most recent message in this user's inbox for the conversation, if any."
     },
     "updatedAt": { "$ref": "./defs/common.json#/$defs/Rfc3339DateTime" },
+    "consent": {
+      "$ref": "./defs/privacy.json#/$defs/DmConsent",
+      "description": "The conversation's consent state for its owner (§6.9), served only by a provider that supports DM consent. A client treats a missing value as `accepted`."
+    },
     "metadata": { "$ref": "./defs/objects.json#/$defs/MetadataList" }
   }
 }

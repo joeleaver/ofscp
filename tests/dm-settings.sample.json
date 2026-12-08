@@ -1,0 +1,5 @@
+{
+  "allow": "sharedGroups",
+  "others": "requests",
+  "metadata": []
+}

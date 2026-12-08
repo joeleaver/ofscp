@@ -196,6 +196,14 @@
           "if": { "properties": { "directCalls": { "const": true } }, "required": ["directCalls"] },
           "then": { "required": ["ringSeconds"] }
         },
+        "blocking": {
+          "type": "boolean",
+          "description": "Whether this provider lets its users block actors, at /api/me/blocks (§6.8)."
+        },
+        "dmConsent": {
+          "type": "boolean",
+          "description": "Whether this provider supports DM settings and message requests, at /api/me/dm-settings and /api/me/dms/{dmId}/accept|decline (§6.9)."
+        },
         "discovery": {
           "type": "object",
           "additionalProperties": true,

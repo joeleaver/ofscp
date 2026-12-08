@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/ofscp/schemas/v0.1/block.json",
+  "title": "OFSCP Block (v0.1)",
+  "description": "An actor the authenticated user blocks (§6.8). Blocks are private to the blocking user and never federated.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["user", "createdAt", "metadata"],
+  "properties": {
+    "user": {
+      "$ref": "./defs/identity.json#/$defs/UserRef",
+      "description": "The blocked actor, in canonical form (§2.2)."
+    },
+    "createdAt": { "$ref": "./defs/common.json#/$defs/Rfc3339DateTime" },
+    "metadata": { "$ref": "./defs/objects.json#/$defs/MetadataList" }
+  }
+}
