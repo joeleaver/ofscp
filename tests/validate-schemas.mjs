@@ -178,6 +178,7 @@ async function main() {
     ['tests/ws-call-started.sample.json', 'schemas/v0.1/ws/call-started.json'],
     ['tests/ws-call-participant.sample.json', 'schemas/v0.1/ws/call-participant.json'],
     ['tests/ws-call-participant-moved.sample.json', 'schemas/v0.1/ws/call-participant.json'],
+    ['tests/ws-call-participant-resumed.sample.json', 'schemas/v0.1/ws/call-participant.json'],
     ['tests/ws-call-ended.sample.json', 'schemas/v0.1/ws/call-ended.json'],
     ['tests/ws-call-ended-missed.sample.json', 'schemas/v0.1/ws/call-ended.json'],
 
@@ -283,6 +284,8 @@ async function main() {
     ['tests/ws-call-signal.kind-mismatch.invalid.json', 'schemas/v0.1/ws/call-signal.json'],
     // §9.8: a participant that left carries a reason,
     ['tests/ws-call-participant.left-no-reason.invalid.json', 'schemas/v0.1/ws/call-participant.json'],
+    // §9.3: only an `updated` marks a resume,
+    ['tests/ws-call-participant.resumed-joined.invalid.json', 'schemas/v0.1/ws/call-participant.json'],
     // §9.2: only a direct call rings,
     ['tests/call.channel-ringing.invalid.json', 'schemas/v0.1/call.json'],
     // §9.6: a moderation request changes something.

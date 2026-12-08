@@ -61,9 +61,27 @@
             },
             "by": {
               "$ref": "../defs/identity.json#/$defs/UserRef"
+            },
+            "resumed": {
+              "description": "true on the `updated` a resume emits (§9.3); absent otherwise.",
+              "const": true
             }
           },
           "allOf": [
+            {
+              "if": {
+                "required": [
+                  "resumed"
+                ]
+              },
+              "then": {
+                "properties": {
+                  "state": {
+                    "const": "updated"
+                  }
+                }
+              }
+            },
             {
               "if": {
                 "properties": {
