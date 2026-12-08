@@ -10,7 +10,7 @@
     "action": {
       "type": "string",
       "enum": ["request", "accept", "remove"],
-      "description": "`request` opens an incoming pending; `accept` promotes it to accepted; `remove` cancels/declines/removes the relationship."
+      "description": "`request` opens an incoming pending for `to`, or accepts a crossed request (an outgoing pending of `to` for `from`), or leaves an existing entry unchanged; `accept` promotes `to`'s outgoing pending to accepted; `remove` cancels/declines/removes the relationship, and succeeds when there is none (§6.7)."
     },
     "from": {
       "$ref": "./defs/identity.json#/$defs/UserRef",
@@ -18,7 +18,7 @@
     },
     "to": {
       "$ref": "./defs/identity.json#/$defs/UserRef",
-      "description": "The counterparty, local to the receiving provider."
+      "description": "The counterparty, local to the receiving provider. MUST differ from `from` (§6.7; not expressible in the schema)."
     }
   }
 }

@@ -1583,15 +1583,27 @@ A **Contact** entry, from the authenticated user's perspective:
 
 Lifecycle (request → accept):
 
-1. **Initiate** — `POST /api/me/contacts` with `{ "user": "bob@b.com" }` records an `outgoing` `pending` entry for the initiator. **`201 Created`** returns the `Contact`.
-2. **Accept** — `POST /api/me/contacts/{userRef}/accept` promotes the recipient's `incoming` `pending` entry to `accepted`. **`200 OK`** returns the `Contact`.
-3. **Remove** — `DELETE /api/me/contacts/{userRef}` cancels an outgoing request, declines an incoming one, or removes an established contact. **`204 No Content`**.
+1. **Initiate** — `POST /api/me/contacts` with `{ "user": "bob@b.com" }` (`contact-create-request.json`) records an `outgoing` `pending` entry for the initiator. **`201 Created`** returns the new `Contact`. A request for a user the caller already has an entry for creates nothing new: it is a *crossed* or *repeated* request (below).
+2. **Accept** — `POST /api/me/contacts/{userRef}/accept` promotes the caller's `incoming` `pending` entry for that user to `accepted`. **`200 OK`** returns the `Contact`.
+3. **Remove** — `DELETE /api/me/contacts/{userRef}` cancels an outgoing request, declines an incoming one, or removes an established contact, deleting the caller's entry for that user. **`204 No Content`**. It is idempotent: when the caller holds no entry for that user, the provider changes nothing and still answers **`204 No Content`**.
 
 **Listing** — `GET /api/me/contacts` returns `{ "contacts": [ … ], "metadata": [] }`, including outstanding `pending` entries in both directions.
 
+When both users are local to one provider, that provider holds both entries and updates them together: a request records the initiator's `outgoing` and the recipient's `incoming` `pending` entry, an accept makes both `accepted`, and a remove deletes both. No federation message is needed.
+
+**Crossed and repeated requests (Normative).** A request — a local `POST /api/me/contacts`, or a federation `request` (below) — is judged against the entry the receiving provider already holds for the pair. For a local request that is the caller's entry for `user`; for a federation `request` it is `to`'s entry for `from`. The requester is the caller or `from`, the recipient is `user` or `to`.
+
+* **New** — there is no entry. The provider records the request as described (the requester's `outgoing` `pending` entry for a local request, `to`'s `incoming` `pending` entry for a federation one) and answers **`201 Created`** with the new `Contact`.
+* **Crossed** — the recipient has an outstanding request to the requester: the caller's entry is `incoming` `pending`, or `to`'s entry for `from` is `outgoing` `pending`. The request is then an **acceptance**: the provider makes the entry `accepted`, exactly as `POST /api/me/contacts/{userRef}/accept` (local) or an `accept` from `from` (federation, below) would, and answers **`200 OK`** with the `accepted` `Contact`. This is safe under the accept rule below: the provider promotes the entry only because it already holds the recipient's own request, recorded from that user's own call or user-signed message, so the recipient has consented.
+* **Repeated** — the entry is already `accepted`, or already `pending` with the requester as its sender (the caller's entry is `outgoing` `pending`, or `to`'s entry for `from` is `incoming` `pending`). The provider answers **`200 OK`** with the `Contact` unchanged. A repeated request **MUST NOT** change the entry: it never turns `accepted` back into `pending`, and never resets `createdAt` or `updatedAt`.
+
+When two users request each other at about the same time, each provider holds its own user's `outgoing` `pending` entry when the other's `request` arrives, so each applies that `request` as an acceptance: both providers reach `accepted` and no `accept` message is sent.
+
+**Errors on the local endpoints.** `GET`, `POST /api/me/contacts`, `…/accept` and `DELETE` are signed local-account endpoints (remote actors receive `403`). A `POST /api/me/contacts` whose body does not match `contact-create-request.json`, or whose `user` is the caller, is **`400`** (`bad_request`). A `user` on the provider's own authority that names no user it hosts is **`404`** (`not_found`), as `to` is on the federation route (below). `…/accept` when the caller holds no `incoming` `pending` entry for that user — no entry, an `outgoing` one, or an `accepted` one — is **`404`** (`not_found`) and changes nothing. `DELETE` has no `404`: removing an entry that does not exist succeeds (above).
+
 #### Federation (cross-provider)
 
-When the counterparty is on another provider, the acting client **MUST** mirror the state change to the counterparty's home provider so both sides converge. The client delivers a user-signed (§4.4) request to the counterparty's provider:
+When the counterparty is on another provider, the acting client **MUST** mirror the state change to the counterparty's home provider so both sides converge. The client delivers a user-signed (§4.4) request to the counterparty's provider; the body is `contact-event.json`:
 
 ```http
 POST /api/federation/contacts
@@ -1601,10 +1613,26 @@ Content-Type: application/json
 { "action": "request", "from": "alice@a.com", "to": "bob@b.com" }
 ```
 
-* `action` is `request`, `accept`, or `remove`.
+* `action` is `request`, `accept`, or `remove`. A local request that was crossed (above) is mirrored as a `request`: the counterparty's provider holds its user's `outgoing` `pending` entry and so applies it as an acceptance too.
 * The receiving provider authenticates the signer as `from` (§4.5), confirms `to` is one of its local users, and records the corresponding state for `to`. It **MUST** reject with **`403`** if the signer is not `from`.
+* A `request` is applied as in *Crossed and repeated requests* (above), against `to`'s entry for `from`: new, it records an `incoming` `pending` entry for `to`; crossed, it makes that entry `accepted`; repeated, it changes nothing.
 * An `accept` is valid **only** as an answer to a request `to` actually sent: the receiving provider **MUST** apply it only when `to` holds an **outgoing** `pending` entry for `from`, and otherwise **MUST** reject with **`404`** and change nothing. (Without this check, `from` could send a `request` and then `accept` it themselves, becoming an accepted contact — and passing every `contacts`-tier check — without `to`'s consent.)
-* A relationship is **accepted** — and the `contacts` tier (§6.1) satisfied — only once *both* providers hold an `accepted` record, i.e. after a `request` has been answered by an `accept` in the reverse direction.
+* A `remove` deletes `to`'s entry for `from`, whatever its state. When `to` holds none, nothing changes and the answer is the same.
+* When `from` is also one of the receiving provider's local users, the provider applies the action exactly as the local endpoint for it would (`POST /api/me/contacts`, `…/accept` or `DELETE /api/me/contacts/{userRef}`, called by `from` and naming `to`), updating both users' entries, with the same crossed, repeated and `404` outcomes. Only the answer is the federation route's (below).
+* A relationship is **accepted** — and the `contacts` tier (§6.1) satisfied — only once *both* providers hold an `accepted` record: after a `request` has been answered by an `accept` in the reverse direction, or after crossed requests, each of which the other side applies as an acceptance (above). (When both users are local, the one provider holds both records.)
+
+**Order of checks (Normative).** The receiving provider handles `POST /api/federation/contacts` in this order, stops at the first step that answers, and changes nothing when it refuses:
+
+1. **Authentication** (§4.5): its `401` and `400` answers, and the federation policy's `403` `federation_denied` (§8 *Authorization*), with the `503` and `429` answers of §4.5 and §4.6. The route defines only user-signed requests: a provider-signed request is answered as §8 *Authorization* says.
+2. **The body:** a body that is not a JSON object or does not match `contact-event.json` (for example an `action` other than the three above, or a missing `from` or `to`) is **`400`** (`bad_request`).
+3. **The signer:** when the authenticated actor is not `from`, **`403`** (`forbidden`).
+4. **The pair:** when `from` equals `to`, **`400`** (`bad_request`).
+5. **The recipient:** when `to` is not one of the provider's local users — an actor of another provider, or a local handle that names no user it hosts — **`404`** (`not_found`).
+6. **The action:** for an `accept`, the outgoing-`pending` check above (**`404`**), then the change; for a `request` or a `remove`, the change.
+
+Actors are compared in canonical form (§2.2) at steps 3 and 4.
+
+**Answers.** A `request` answers **`201 Created`** when it records a new entry and **`200 OK`** when it is crossed or repeated; an `accept` answers **`200 OK`**. Both return `to`'s `Contact` for `from` as it stands after the change, as `to` would see it in `GET /api/me/contacts`. A `remove` answers **`204 No Content`**, also when `to` held no entry. A client may therefore resend a `request` or `remove` whose answer it did not receive. A resent `accept` that already took effect is answered `404`, since `to` no longer holds an `outgoing` `pending` entry; a client unsure whether its `accept` arrived can resend it as a `request` instead, which is then crossed (if the `accept` was lost) or repeated (if it arrived), and answers `200 OK` with the `accepted` `Contact` either way.
 
 This mirrors the client-to-remote delivery model used for DMs (§8.3): the user's client, not a backend job, drives cross-provider state.
 
