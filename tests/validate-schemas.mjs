@@ -59,6 +59,8 @@ async function main() {
 
   const cases = [
     ['tests/provider-discovery.sample.json', 'schemas/v0.1/provider-discovery.json'],
+    // §3.1: a non-https `icon` is ignored, not a reason to reject the document.
+    ['tests/provider-discovery.http-icon.sample.json', 'schemas/v0.1/provider-discovery.json'],
     ['tests/user-profile.sample.json', 'schemas/v0.1/user-profile.json'],
     ['tests/presence.sample.json', 'schemas/v0.1/presence.json'],
     ['tests/presence-update-request.sample.json', 'schemas/v0.1/presence-update-request.json'],
@@ -303,8 +305,6 @@ async function main() {
     ['tests/reaction-put-request.http-image.invalid.json', 'schemas/v0.1/reaction-put-request.json'],
     // §5.5: a group's `avatar` is an https URL.
     ['tests/group-update-request.http-avatar.invalid.json', 'schemas/v0.1/group-update-request.json'],
-    // §3.1: the provider's `icon` is an https URL.
-    ['tests/provider-discovery.http-icon.invalid.json', 'schemas/v0.1/provider-discovery.json'],
     // §7.1: an add's `key` is never `.` or `..`.
     ['tests/ws-reaction-add.dot-key.invalid.json', 'schemas/v0.1/ws/reaction-add.json'],
     ['tests/ws-reaction-add.dot-dot-key.invalid.json', 'schemas/v0.1/ws/reaction-add.json'],
