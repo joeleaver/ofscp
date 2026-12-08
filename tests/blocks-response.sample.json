@@ -1,0 +1,7 @@
+{
+  "blocks": [
+    { "user": "spammer@b.com", "createdAt": "2026-01-03T10:00:00Z", "metadata": [] },
+    { "user": "troll@a.com", "createdAt": "2026-01-02T08:15:00Z", "metadata": [] }
+  ],
+  "metadata": []
+}

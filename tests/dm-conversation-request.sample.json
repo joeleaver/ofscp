@@ -1,0 +1,16 @@
+{
+  "id": "dm_c2a3a0d4bc7aa54700d2f412c42fc0155df6071e502977e4988933eef7e46868",
+  "participants": ["alice@a.com", "bob@b.com"],
+  "lastMessage": {
+    "id": "msg_80",
+    "author": "alice@a.com",
+    "type": "message",
+    "content": { "text": "hi, we met at the meetup", "mime": "text/plain" },
+    "attachments": [],
+    "createdAt": "2026-01-06T09:00:00Z",
+    "metadata": []
+  },
+  "updatedAt": "2026-01-06T09:00:00Z",
+  "consent": "request",
+  "metadata": []
+}

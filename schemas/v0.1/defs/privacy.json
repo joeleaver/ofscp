@@ -7,6 +7,21 @@
     "VisibilityPolicy": {
       "type": "string",
       "enum": ["public", "authenticated", "sharedGroups", "contacts", "nobody"]
+    },
+    "DmAllow": {
+      "type": "string",
+      "enum": ["authenticated", "sharedGroups", "contacts", "nobody"],
+      "description": "Who may DM the user directly (§6.9). An actor the user's contact entry holds as `accepted` is inside every value except `nobody`."
+    },
+    "DmOthers": {
+      "type": "string",
+      "enum": ["requests", "refuse"],
+      "description": "What happens to a DM from a sender outside `allow` (§6.9): delivered as a message request, or refused `dm_refused`."
+    },
+    "DmConsent": {
+      "type": "string",
+      "enum": ["accepted", "request", "declined"],
+      "description": "The consent state of a conversation in its owner's conversation list (§6.9). A client treats a missing state as `accepted`."
     }
   }
 }

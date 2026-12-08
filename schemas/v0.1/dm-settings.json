@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/ofscp/schemas/v0.1/dm-settings.json",
+  "title": "OFSCP DM settings (v0.1)",
+  "description": "Response of GET and PUT /api/me/dm-settings (§6.9): who may DM the user directly, and what happens to a DM from anyone else.",
+  "type": "object",
+  "additionalProperties": true,
+  "required": ["allow", "others", "metadata"],
+  "properties": {
+    "allow": { "$ref": "./defs/privacy.json#/$defs/DmAllow" },
+    "others": { "$ref": "./defs/privacy.json#/$defs/DmOthers" },
+    "metadata": { "$ref": "./defs/objects.json#/$defs/MetadataList" }
+  }
+}
