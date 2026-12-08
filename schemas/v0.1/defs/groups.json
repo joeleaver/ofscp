@@ -150,7 +150,11 @@
           "minimum": 1,
           "description": "Maximum redemptions; omitted means unlimited."
         },
-        "uses": { "type": "integer", "minimum": 0 },
+        "uses": {
+          "type": "integer",
+          "minimum": 0,
+          "description": "Uses consumed: redemptions that created a membership (/redeem) and guest accounts provisioned (/guest). Refused requests and already-a-member answers consume none (§5.6, Uses)."
+        },
         "expiresAt": { "$ref": "./common.json#/$defs/Rfc3339DateTime" },
         "createdBy": { "$ref": "./identity.json#/$defs/UserRef" },
         "createdAt": { "$ref": "./common.json#/$defs/Rfc3339DateTime" }
