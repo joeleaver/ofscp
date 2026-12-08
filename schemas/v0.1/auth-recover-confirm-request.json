@@ -20,5 +20,5 @@
         "token",
         "newPassword"
     ],
-    "additionalProperties": false
+    "additionalProperties": true
 }

@@ -325,6 +325,8 @@ async function main() {
     ['tests/block.no-user.invalid.json', 'schemas/v0.1/block.json'],
     // §4.1.3: a recovery handle is never rewritten, so one that fails §2.2.1 is a 400,
     ['tests/auth-recover-request.uppercase-handle.invalid.json', 'schemas/v0.1/auth-recover-request.json'],
+    // and so is an actor in place of a bare handle,
+    ['tests/auth-recover-request.actor-handle.invalid.json', 'schemas/v0.1/auth-recover-request.json'],
     // and a confirm carries its token.
     ['tests/auth-recover-confirm-request.no-token.invalid.json', 'schemas/v0.1/auth-recover-confirm-request.json']
   ];

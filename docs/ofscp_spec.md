@@ -296,19 +296,24 @@ The response uses the same shape as registration. On failure providers **MUST** 
 
 Providers **SHOULD** support password recovery for users who supplied a `recoveryEmail` (§4.1.1). Recovery takes two unsigned requests: the first asks for a recovery token to be mailed, and the second spends it to set a new password.
 
-**Discovery.** A provider that supports recovery advertises it as `provider.authentication.recovery_endpoint` (§3.1). The value **MUST** be its standard recovery URL, `https://{authority}/api/auth/recover`. It **MUST** omit the field when it cannot deliver recovery mail. If the field is absent, recovery is unsupported, and clients **SHOULD NOT** offer it. A provider that serves the routes but cannot currently deliver recovery mail answers `POST /api/auth/recover` with **`503`** `service_unavailable` (with `Retry-After` when it knows one), whatever the handle, so the answer says nothing about any account.
+**Discovery.** A provider that supports recovery **MUST** advertise it as `provider.authentication.recovery_endpoint` (§3.1). It **MUST** omit the field when it has no means of delivering recovery mail (for example, none is configured). The value **MUST** be its standard recovery URL, `https://{authority}/api/auth/recover`. If the field is absent, recovery is unsupported, and clients **SHOULD NOT** offer it. A provider whose mail delivery as a whole is temporarily down, or that still serves the routes without advertising the field, answers `POST /api/auth/recover` with **`503`** `service_unavailable` (with `Retry-After` when it knows one). This reflects the provider's mail transport, never one account: a failure to deliver to a particular `recoveryEmail` is still answered `202` (below), so the answer says nothing about any account.
 
-**Request a token.** `POST /api/auth/recover`, with a body matching `auth-recover-request.json`:
+**Request a token.** `POST /api/auth/recover`, with a body matching `auth-recover-request.json`. The `handle` is a bare handle (§2.2.1), not an actor:
 
 ```json
 { "handle": "alice" }
 ```
 
-* For every syntactically valid handle (§2.2.1), the provider **MUST** answer **`202 Accepted`** with the empty JSON object `{}`. The status, headers and body **MUST NOT** reveal whether it sent mail. In these cases it sends nothing: the handle is unknown; it belongs to a guest (guests have no password, §4.8, so cannot recover); the account has no `recoveryEmail`; the account is disabled or deleted; or a per-account limit on recovery mail refuses the request. Otherwise the provider mails a recovery token (below) to the account's `recoveryEmail`. Providers **SHOULD** also keep the response time the same in all these cases, for example by sending mail after responding.
-* A handle that is not syntactically valid names no possible account (as in §4.6), so the provider **MUST** answer **`400`** `bad_request` for it, as for any body that does not match the schema. It **MUST NOT** lowercase or otherwise rewrite the handle.
-* A request over a per-client rate limit (§4.1.5) gets **`429`** `too_many_requests` with `Retry-After`. Such a limit **MUST** depend only on the client (for example its source address), never on the handle requested, so that it reveals nothing about any account.
+The provider checks in this order and answers the first that applies. None of these steps depends on whether, or how, the handle names an account:
 
-**The recovery token** is an opaque, high-entropy (≥128 bits), single-use, time-limited secret minted by the provider. It **SHOULD** expire within one hour of being issued. When the provider issues a new token for an account, it **SHOULD** invalidate the account's earlier unused tokens, so that only the latest mail works. Providers **SHOULD NOT** log recovery tokens.
+1. A body with no `handle`, or a `handle` that is not a string matching §2.2.1 (an actor such as `alice@social.example` included) → **`400`** `bad_request`. Such a handle names no possible account (as in §4.6). The provider **MUST NOT** lowercase or otherwise rewrite the handle. Unknown fields are ignored (§2.3).
+2. A request over a per-client rate limit (§4.1.5) → **`429`** `too_many_requests` with `Retry-After`. Such a limit **MUST** depend only on the client (for example its source address), never on the handle requested.
+3. Mail delivery unavailable (*Discovery*, above) → **`503`** `service_unavailable`.
+4. Otherwise → **`202 Accepted`** with the empty JSON object `{}`. The status, headers and body **MUST NOT** reveal whether the provider sent mail. It sends nothing when the handle is unknown; when it belongs to a guest (guests have no password, §4.8, so cannot recover); when the account has no `recoveryEmail`, or is disabled or deleted; or when the per-account limit below refuses the request. Otherwise it mails a recovery token (below) to the account's `recoveryEmail`. Providers **SHOULD** keep the response time the same in all these cases, for example by sending mail after responding.
+
+Providers **SHOULD** limit recovery mail per account (for example, a few messages an hour), whatever the client. A request past that limit is refused silently with the same `202`. It mints no token and invalidates none, so a third party who keeps asking for an account's recovery can neither flood its mailbox nor keep killing the link already sent.
+
+**The recovery token** is an opaque, high-entropy (≥128 bits), single-use, time-limited secret minted by the provider. It **SHOULD** expire within one hour of being issued. When the provider issues a new token for an account, it **SHOULD** invalidate the account's earlier unused tokens, so that only the latest mail works. Providers **SHOULD NOT** log recovery tokens. A prefix such as the `rt_` in the examples is illustrative: clients **MUST** treat the token as opaque.
 
 A provider **MAY** mail the token as a link of the form `https://{authority}/recover?token={token}`, where `{authority}` is its canonical authority (§2.2). It **MAY** serve a web page at that URL that performs the confirm step. The advice for invite links applies (§4.1.1): a page served at the link **SHOULD** send `Referrer-Policy: no-referrer`, and a client handed such a link **SHOULD** show the user the provider authority it names before a new password is entered.
 
@@ -320,15 +325,19 @@ A provider **MAY** mail the token as a link of the form `https://{authority}/rec
 
 The provider checks in this order and answers the first failure:
 
-1. A body that does not match the schema → **`400`** `bad_request`.
+1. A body with no `token` or no `newPassword`, or either of them not a string → **`400`** `bad_request`. Unknown fields are ignored (§2.3).
 2. A `newPassword` that fails the provider's password rules (§4.1.4) → **`400`** `bad_request`. The token is **not** consumed, so the user can try again with the same mail.
 3. A token that is unknown, expired, already used, superseded by a newer token, or issued for an account that has since been disabled or deleted → **`400`** `recovery_token_invalid`. Providers **MUST** use this one code for all of these cases. Unlike an account invite (§4.1.1), the token is a secret mailed to the account's owner, so a dedicated code tells a caller nothing it can use, and it lets a client say "this link has expired; request a new one".
 
-On success the provider consumes the token, hashes and stores the new password (§4.1.4), and answers **`204 No Content`**. The response carries no bootstrap token: the client logs in with the new password (§4.1.2) and registers a device key (§4.3). In the same step the provider:
+On success the provider answers **`204 No Content`**. The response carries no bootstrap token: the client logs in with the new password (§4.1.2) and registers a device key (§4.3). The success is one atomic step, in which the provider:
 
-* **MUST** revoke all of the user's device keys, with the effects listed in §4.7.1; the user re-bootstraps each device. This bounds the blast radius of a compromised password, since the password alone can never sign requests: it can only mint bootstrap tokens.
-* **MUST** invalidate the user's other unused recovery tokens, and every unused bootstrap token issued to the user (§4.2), so that nothing minted before the reset can register a key after it.
+* consumes the token, so a concurrent confirm with the same token gets `recovery_token_invalid`;
+* hashes and stores the new password (§4.1.4);
+* **MUST** revoke all of the user's device keys, with the effects listed in §4.7.1; the user re-bootstraps each device. This bounds the blast radius of a compromised password, since the password alone can never sign requests: it can only mint bootstrap tokens;
+* **MUST** invalidate the user's other unused recovery tokens, and every unused bootstrap token issued to the user (§4.2);
 * **MAY** clear any login backoff or lockout for the handle (§4.1.5).
+
+These take effect together: no bootstrap token issued on the old password, including one from a login verified before the reset but answered after it, and no key registered with such a token, survives the reset.
 
 #### 4.1.4. Password Requirements & Hashing
 

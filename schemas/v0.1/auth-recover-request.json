@@ -6,11 +6,12 @@
     "type": "object",
     "properties": {
         "handle": {
-            "$ref": "./defs/common.json#/$defs/Handle"
+            "$ref": "./defs/common.json#/$defs/Handle",
+            "description": "A bare handle (§2.2.1), not an actor; never rewritten by the provider."
         }
     },
     "required": [
         "handle"
     ],
-    "additionalProperties": false
+    "additionalProperties": true
 }
