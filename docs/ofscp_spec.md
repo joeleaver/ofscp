@@ -134,6 +134,7 @@ Content-Type: application/json
     "authentication": {
       "login_endpoint": "https://social.example/api/auth/login",
       "registration_endpoint": "https://social.example/api/auth/register",
+      "recovery_endpoint": "https://social.example/api/auth/recover",
       "registration": "open"
     },
     "publicKeys": [
@@ -293,11 +294,50 @@ The response uses the same shape as registration. On failure providers **MUST** 
 
 #### 4.1.3. Account Recovery
 
-Providers **SHOULD** support recovery for users who supplied a `recoveryEmail`:
+Providers **SHOULD** support password recovery for users who supplied a `recoveryEmail` (§4.1.1). Recovery takes two unsigned requests: the first asks for a recovery token to be mailed, and the second spends it to set a new password.
 
-- `POST /api/auth/recover` `{ "handle" }` sends a time-limited, single-use recovery token to the registered address. Providers **MUST** respond identically whether or not the handle exists (to avoid handle enumeration).
-- `POST /api/auth/recover/confirm` `{ "token", "newPassword" }` sets a new password.
-- On a successful reset, providers **MUST** revoke all of the user's device keys (§4.7); the user re-bootstraps each device. This bounds the blast radius of a compromised password, since the password alone can never sign requests — it can only mint bootstrap tokens.
+**Discovery.** A provider that supports recovery **MUST** advertise it as `provider.authentication.recovery_endpoint` (§3.1). It **MUST** omit the field when it has no means of delivering recovery mail (for example, none is configured). The value **MUST** be its standard recovery URL, `https://{authority}/api/auth/recover`. If the field is absent, recovery is unsupported, and clients **SHOULD NOT** offer it. A provider whose mail delivery as a whole is temporarily down, or that still serves the routes without advertising the field, answers `POST /api/auth/recover` with **`503`** `service_unavailable`. It sends `Retry-After` only for a temporary outage, and only when it can estimate when mail will be back. A provider that does not advertise the field sends none, since waiting will not help. This reflects the provider's mail transport, never one account: a failure to deliver to a particular `recoveryEmail` is still answered `202` (below), so the answer says nothing about any account.
+
+**Request a token.** `POST /api/auth/recover`, with a body matching `auth-recover-request.json`. The `handle` is a bare handle (§2.2.1), not an actor:
+
+```json
+{ "handle": "alice" }
+```
+
+The provider checks in this order and answers the first that applies. None of these steps depends on whether, or how, the handle names an account:
+
+1. A body with no `handle`, or a `handle` that is not a string matching §2.2.1 (an actor such as `alice@social.example` included) → **`400`** `bad_request`. Such a handle names no possible account (as in §4.6). The provider **MUST NOT** lowercase or otherwise rewrite the handle. Unknown fields are ignored (§2.3).
+2. A request over a per-client rate limit (§4.1.5) → **`429`** `too_many_requests` with `Retry-After`. Such a limit **MUST** depend only on the client (for example its source address), never on the handle requested.
+3. Mail delivery unavailable (*Discovery*, above) → **`503`** `service_unavailable`.
+4. Otherwise → **`202 Accepted`** with the empty JSON object `{}`. The status, headers and body **MUST NOT** reveal whether the provider sent mail. It sends nothing when the handle is unknown; when it belongs to a guest (guests have no password, §4.8, so cannot recover); when the account has no `recoveryEmail`, or is disabled or deleted; or when the per-account limit below refuses the request. Otherwise it mails a recovery token (below) to the account's `recoveryEmail`. Providers **SHOULD** keep the response time the same in all these cases, for example by sending mail after responding.
+
+Providers **SHOULD** limit recovery mail per account (for example, a few messages an hour), whatever the client. A request past that limit is refused silently with the same `202`. It mints no token and invalidates none, so a third party who keeps asking for an account's recovery can neither flood its mailbox nor keep killing the link already sent.
+
+**The recovery token** is an opaque, high-entropy (≥128 bits), single-use, time-limited secret minted by the provider. It **SHOULD** expire within one hour of being issued. When the provider issues a new token for an account, it **SHOULD** invalidate the account's earlier unused tokens, so that only the latest mail works. Providers **SHOULD NOT** log recovery tokens. A prefix such as the `rt_` in the examples is illustrative: clients **MUST** treat the token as opaque.
+
+A provider **MAY** mail the token as a link of the form `https://{authority}/recover?token={token}`, where `{authority}` is its canonical authority (§2.2). It **MAY** serve a web page at that URL that performs the confirm step. The advice for invite links applies (§4.1.1): a page served at the link **SHOULD** send `Referrer-Policy: no-referrer`, and a client handed such a link **SHOULD** show the user the provider authority it names before a new password is entered.
+
+**Set a new password.** `POST /api/auth/recover/confirm`, with a body matching `auth-recover-confirm-request.json`:
+
+```json
+{ "token": "rt_…", "newPassword": "…" }
+```
+
+The provider checks in this order and answers the first failure:
+
+1. A body that fails `auth-recover-confirm-request.json` → **`400`** `bad_request`: a `token` that is missing, empty or not a string, or a `newPassword` that is missing, not a string, or shorter than 8 characters. Eight is the same floor that the registration and claim schemas set (§4.1.4). Unknown fields are ignored (§2.3).
+2. A `newPassword` that fails the provider's password rules (§4.1.4) → **`400`** `bad_request`. The token is **not** consumed, so the user can try again with the same mail.
+3. A well-formed token that is unknown, expired, already used, superseded by a newer token, or issued for an account that has since been disabled or deleted → **`400`** `recovery_token_invalid`. Providers **MUST** use this one code for all of these cases. Unlike an account invite (§4.1.1), the token is a secret mailed to the account's owner, so a dedicated code tells a caller nothing it can use, and it lets a client say "this link has expired; request a new one".
+
+On success the provider answers **`204 No Content`**. The response carries no bootstrap token: the client logs in with the new password (§4.1.2) and registers a device key (§4.3). The success is one atomic step, in which the provider:
+
+* consumes the token, so a concurrent confirm with the same token gets `recovery_token_invalid`;
+* hashes and stores the new password (§4.1.4);
+* **MUST** revoke all of the user's device keys, with the effects listed in §4.7.1; the user re-bootstraps each device. This bounds the blast radius of a compromised password, since the password alone can never sign requests: it can only mint bootstrap tokens;
+* **MUST** invalidate the user's other unused recovery tokens, and every unused bootstrap token issued to the user (§4.2);
+* **MAY** clear any login backoff or lockout for the handle (§4.1.5).
+
+These take effect together. No bootstrap token issued before the reset can register a key after it, and that includes a token from a login that verified the old password before the reset but was answered after it. No key registered before the reset survives it. One way to do this is to bind each bootstrap token to the password it was issued on, and check that binding at `POST /api/auth/device-keys` in the same transaction as the key insert.
 
 #### 4.1.4. Password Requirements & Hashing
 
@@ -310,7 +350,7 @@ Providers **SHOULD** support recovery for users who supplied a `recoveryEmail`:
 
 #### 4.1.5. Abuse Resistance
 
-Providers **SHOULD** rate-limit `/api/auth/login`, `/api/auth/register`, `/api/auth/recover`, and `/api/auth/device-keys`, returning `429 Too Many Requests` with a `Retry-After` header when exceeded. Providers **SHOULD** apply progressive backoff or temporary lockout after repeated failed logins for a given handle or source address.
+Providers **SHOULD** rate-limit `/api/auth/login`, `/api/auth/register`, `/api/auth/recover`, `/api/auth/recover/confirm`, and `/api/auth/device-keys`, returning `429 Too Many Requests` with a `Retry-After` header when exceeded. Providers **SHOULD** apply progressive backoff or temporary lockout after repeated failed logins for a given handle or source address.
 
 ### 4.2. Bootstrap Tokens
 
@@ -2384,6 +2424,7 @@ Example:
 | Status | `errorCode` | Meaning |
 | --- | --- | --- |
 | 400 | `bad_request` | Invalid payload, parameters, or schema mismatch |
+| 400 | `recovery_token_invalid` | The account-recovery token is unknown, expired, already used, superseded, or for an account since disabled or deleted (§4.1.3). Never says which |
 | 401 | `unauthorized` | Invalid signature or credentials, a provider signature on a route that does not accept provider signatures (§8 *Authorization*), or a missing signature on a route that does not accept anonymous readers (§4.5) |
 | 403 | `forbidden` | Not permitted: authenticated (or an anonymous viewer, §4.5) but not authorized. Never a refusal by federation policy, which is `federation_denied` |
 | 403 | `federation_denied` | Refused by the provider's federation allow/deny policy (§8 *Authorization*), including when the caller's provider is denied, which is decided from the claimed actor or provider domain, before the signature is checked (§4.5 step 6, §4.6), or when the request names a denied provider or push host (§5.7, §6.7, §7.4, §10.3). It says nothing about a membership or permission |
@@ -2400,7 +2441,7 @@ Example:
 | 413 | `payload_too_large` | The request or upload exceeds the provider's size limit |
 | 429 | `too_many_requests` | Rate limited, including a replay-store quota (§4.5); honour `Retry-After` when present |
 | 500 | `internal_error` | Unexpected provider error |
-| 503 | `service_unavailable` | Temporarily unavailable, including a full replay store (or a full part of it), the replay-store warm-up after a restart (§4.5), or a verifier that could not fetch the signer's public keys or discovery document (§4.6, §8.1); honour `Retry-After` when present |
+| 503 | `service_unavailable` | Temporarily unavailable, including a full replay store (or a full part of it), the replay-store warm-up after a restart (§4.5), a verifier that could not fetch the signer's public keys or discovery document (§4.6, §8.1), or a provider that cannot currently deliver recovery mail (§4.1.3); honour `Retry-After` when present |
 
 Providers **MAY** use additional codes for more specific conditions, but each **MUST** be paired with the status a client would expect for its nearest registry code, so that a client falling back to `status` still behaves sensibly. A duplicate `clientMessageId` is **not** an error: the provider returns the existing message (§7.1).
 

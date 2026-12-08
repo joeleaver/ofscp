@@ -10,6 +10,7 @@
     "authentication": {
       "login_endpoint": "https://social.example/api/auth/login",
       "registration_endpoint": "https://social.example/api/auth/register",
+      "recovery_endpoint": "https://social.example/api/auth/recover",
       "registration": "open"
     },
     "publicKeys": [

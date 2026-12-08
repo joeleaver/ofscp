@@ -219,6 +219,8 @@ async function main() {
     ['tests/auth-registration-request.sample.json', 'schemas/v0.1/auth-registration-request.json'],
     ['tests/auth-login-request.sample.json', 'schemas/v0.1/auth-login-request.json'],
     ['tests/auth-bootstrap-response.sample.json', 'schemas/v0.1/auth-bootstrap-response.json'],
+    ['tests/auth-recover-request.sample.json', 'schemas/v0.1/auth-recover-request.json'],
+    ['tests/auth-recover-confirm-request.sample.json', 'schemas/v0.1/auth-recover-confirm-request.json'],
     ['tests/device-key-registration.sample.json', 'schemas/v0.1/device-key-registration.json'],
     ['tests/device-key-response.sample.json', 'schemas/v0.1/device-key-response.json'],
     ['tests/user-keys-response.sample.json', 'schemas/v0.1/user-keys-response.json'],
@@ -320,7 +322,13 @@ async function main() {
     ['tests/dm-settings-update-request.public.invalid.json', 'schemas/v0.1/dm-settings-update-request.json'],
     ['tests/dm-conversation.unknown-consent.invalid.json', 'schemas/v0.1/dm-conversation.json'],
     // §6.8: a Block names the blocked actor.
-    ['tests/block.no-user.invalid.json', 'schemas/v0.1/block.json']
+    ['tests/block.no-user.invalid.json', 'schemas/v0.1/block.json'],
+    // §4.1.3: a recovery handle is never rewritten, so one that fails §2.2.1 is a 400,
+    ['tests/auth-recover-request.uppercase-handle.invalid.json', 'schemas/v0.1/auth-recover-request.json'],
+    // and so is an actor in place of a bare handle,
+    ['tests/auth-recover-request.actor-handle.invalid.json', 'schemas/v0.1/auth-recover-request.json'],
+    // and a confirm carries its token.
+    ['tests/auth-recover-confirm-request.no-token.invalid.json', 'schemas/v0.1/auth-recover-confirm-request.json']
   ];
 
   for (const [samplePath, schemaPath] of rejectCases) {
