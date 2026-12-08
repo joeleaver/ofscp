@@ -296,7 +296,7 @@ The response uses the same shape as registration. On failure providers **MUST** 
 
 Providers **SHOULD** support password recovery for users who supplied a `recoveryEmail` (§4.1.1). Recovery takes two unsigned requests: the first asks for a recovery token to be mailed, and the second spends it to set a new password.
 
-**Discovery.** A provider that supports recovery **MUST** advertise it as `provider.authentication.recovery_endpoint` (§3.1). It **MUST** omit the field when it has no means of delivering recovery mail (for example, none is configured). The value **MUST** be its standard recovery URL, `https://{authority}/api/auth/recover`. If the field is absent, recovery is unsupported, and clients **SHOULD NOT** offer it. A provider whose mail delivery as a whole is temporarily down, or that still serves the routes without advertising the field, answers `POST /api/auth/recover` with **`503`** `service_unavailable` (with `Retry-After` when it knows one). This reflects the provider's mail transport, never one account: a failure to deliver to a particular `recoveryEmail` is still answered `202` (below), so the answer says nothing about any account.
+**Discovery.** A provider that supports recovery **MUST** advertise it as `provider.authentication.recovery_endpoint` (§3.1). It **MUST** omit the field when it has no means of delivering recovery mail (for example, none is configured). The value **MUST** be its standard recovery URL, `https://{authority}/api/auth/recover`. If the field is absent, recovery is unsupported, and clients **SHOULD NOT** offer it. A provider whose mail delivery as a whole is temporarily down, or that still serves the routes without advertising the field, answers `POST /api/auth/recover` with **`503`** `service_unavailable`. It sends `Retry-After` only for a temporary outage, and only when it can estimate when mail will be back. A provider that does not advertise the field sends none, since waiting will not help. This reflects the provider's mail transport, never one account: a failure to deliver to a particular `recoveryEmail` is still answered `202` (below), so the answer says nothing about any account.
 
 **Request a token.** `POST /api/auth/recover`, with a body matching `auth-recover-request.json`. The `handle` is a bare handle (§2.2.1), not an actor:
 
@@ -325,9 +325,9 @@ A provider **MAY** mail the token as a link of the form `https://{authority}/rec
 
 The provider checks in this order and answers the first failure:
 
-1. A body with no `token` or no `newPassword`, or either of them not a string → **`400`** `bad_request`. Unknown fields are ignored (§2.3).
+1. A body that fails `auth-recover-confirm-request.json` → **`400`** `bad_request`: a `token` that is missing, empty or not a string, or a `newPassword` that is missing, not a string, or shorter than 8 characters. Eight is the same floor that the registration and claim schemas set (§4.1.4). Unknown fields are ignored (§2.3).
 2. A `newPassword` that fails the provider's password rules (§4.1.4) → **`400`** `bad_request`. The token is **not** consumed, so the user can try again with the same mail.
-3. A token that is unknown, expired, already used, superseded by a newer token, or issued for an account that has since been disabled or deleted → **`400`** `recovery_token_invalid`. Providers **MUST** use this one code for all of these cases. Unlike an account invite (§4.1.1), the token is a secret mailed to the account's owner, so a dedicated code tells a caller nothing it can use, and it lets a client say "this link has expired; request a new one".
+3. A well-formed token that is unknown, expired, already used, superseded by a newer token, or issued for an account that has since been disabled or deleted → **`400`** `recovery_token_invalid`. Providers **MUST** use this one code for all of these cases. Unlike an account invite (§4.1.1), the token is a secret mailed to the account's owner, so a dedicated code tells a caller nothing it can use, and it lets a client say "this link has expired; request a new one".
 
 On success the provider answers **`204 No Content`**. The response carries no bootstrap token: the client logs in with the new password (§4.1.2) and registers a device key (§4.3). The success is one atomic step, in which the provider:
 
@@ -337,7 +337,7 @@ On success the provider answers **`204 No Content`**. The response carries no bo
 * **MUST** invalidate the user's other unused recovery tokens, and every unused bootstrap token issued to the user (§4.2);
 * **MAY** clear any login backoff or lockout for the handle (§4.1.5).
 
-These take effect together: no bootstrap token issued on the old password, including one from a login verified before the reset but answered after it, and no key registered with such a token, survives the reset.
+These take effect together. No bootstrap token issued before the reset can register a key after it, and that includes a token from a login that verified the old password before the reset but was answered after it. No key registered before the reset survives it. One way to do this is to bind each bootstrap token to the password it was issued on, and check that binding at `POST /api/auth/device-keys` in the same transaction as the key insert.
 
 #### 4.1.4. Password Requirements & Hashing
 
