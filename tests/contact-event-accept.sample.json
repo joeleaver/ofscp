@@ -1,0 +1,5 @@
+{
+  "action": "accept",
+  "from": "bob@b.com",
+  "to": "alice@a.com"
+}

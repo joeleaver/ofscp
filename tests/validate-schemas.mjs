@@ -101,6 +101,8 @@ async function main() {
     ['tests/contact-create-request.sample.json', 'schemas/v0.1/contact-create-request.json'],
     ['tests/contacts-response.sample.json', 'schemas/v0.1/contacts-response.json'],
     ['tests/contact-event.sample.json', 'schemas/v0.1/contact-event.json'],
+    ['tests/contact-event-accept.sample.json', 'schemas/v0.1/contact-event.json'],
+    ['tests/contact-event-remove.sample.json', 'schemas/v0.1/contact-event.json'],
 
     // Direct messages (§7.4)
     ['tests/dm-conversation.sample.json', 'schemas/v0.1/dm-conversation.json'],
@@ -302,7 +304,10 @@ async function main() {
     ['tests/ws-dm-reaction.added-no-reaction.invalid.json', 'schemas/v0.1/ws/dm-reaction.json'],
     ['tests/ws-dm-reaction.removed-no-author.invalid.json', 'schemas/v0.1/ws/dm-reaction.json'],
     // §5.5, §9.6: callLimit is a positive integer or null.
-    ['tests/channel-update-request.zero-call-limit.invalid.json', 'schemas/v0.1/channel-update-request.json']
+    ['tests/channel-update-request.zero-call-limit.invalid.json', 'schemas/v0.1/channel-update-request.json'],
+    // §6.7: a federation contact event's `action` is request, accept or remove, and it names `to`.
+    ['tests/contact-event.unknown-action.invalid.json', 'schemas/v0.1/contact-event.json'],
+    ['tests/contact-event.no-to.invalid.json', 'schemas/v0.1/contact-event.json']
   ];
 
   for (const [samplePath, schemaPath] of rejectCases) {

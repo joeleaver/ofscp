@@ -2,7 +2,7 @@
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://example.invalid/ofscp/schemas/v0.1/contact.json",
   "title": "OFSCP Contact (v0.1)",
-  "description": "A contact relationship entry from the perspective of the authenticated user (§6.7). The `contacts` visibility tier (§6.1) is satisfied only by a mutual `accepted` relationship.",
+  "description": "A contact relationship entry from the perspective of the authenticated user (§6.7). Each provider decides the `contacts` visibility tier (§6.1) from its own user's entry: a viewer satisfies it only when this user's entry for the viewer is `accepted`.",
   "type": "object",
   "additionalProperties": true,
   "required": ["user", "state", "createdAt", "updatedAt", "metadata"],
@@ -14,7 +14,7 @@
     "state": {
       "type": "string",
       "enum": ["pending", "accepted"],
-      "description": "`pending` while a request is outstanding; `accepted` once both parties agree."
+      "description": "`pending` while a request is outstanding; `accepted` once this user's provider has recorded both users' consent: this user's acceptance of the other's request, a crossed request, or an acceptance reported by the other user's provider in answer to this user's request (§6.7)."
     },
     "direction": {
       "type": "string",

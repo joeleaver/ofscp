@@ -1,0 +1,5 @@
+{
+  "action": "block",
+  "from": "alice@a.com",
+  "to": "bob@b.com"
+}
