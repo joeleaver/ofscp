@@ -1,0 +1,16 @@
+{
+    "$schema": "https://json-schema.org/draft/2020-12/schema",
+    "$id": "https://example.invalid/ofscp/schemas/v0.1/auth-recover-request.json",
+    "title": "OFSCP POST /api/auth/recover request (v0.1)",
+    "description": "Asks the provider to mail a recovery token (§4.1.3). Every syntactically valid handle is answered 202 with {}, whether or not mail is sent; a handle that does not match §2.2.1 is answered 400.",
+    "type": "object",
+    "properties": {
+        "handle": {
+            "$ref": "./defs/common.json#/$defs/Handle"
+        }
+    },
+    "required": [
+        "handle"
+    ],
+    "additionalProperties": false
+}
